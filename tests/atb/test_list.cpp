@@ -196,6 +196,36 @@ TEST(AtbListTest, ForEach) {
   }
 }
 
+TEST(AtbListTest, ForEachEntry) {
+  atb_List head = atb_List_INITIALIZE(head);
+
+  // Empty list should execute 0 times
+  Toto *entry = nullptr;
+  std::size_t count = 0;
+  atb_List_ForEachEntry(entry, list, &head) {
+    ++count;
+  }
+  EXPECT_EQ(count, 0u);
+
+  // Populated list
+  Toto first{0, atb_List_INITIALIZE(first.list), 10};
+  atb_List_Insert(&(first.list), After, &(head));
+
+  Toto second{1, atb_List_INITIALIZE(second.list), 20};
+  atb_List_Insert(&(second.list), After, &(first.list));
+
+  Toto third{2, atb_List_INITIALIZE(third.list), 30};
+  atb_List_Insert(&(third.list), After, &(second.list));
+
+  std::size_t expected_id = 0;
+  atb_List_ForEachEntry(entry, list, &head) {
+    EXPECT_EQ(entry->useless_0, expected_id);
+    EXPECT_EQ(entry->useless_1, (expected_id + 1) * 10);
+    ++expected_id;
+  }
+  EXPECT_EQ(expected_id, 3u);
+}
+
 TEST(AtbListTest, Size) {
   atb_List_DECLARE_HEAD(head);
 

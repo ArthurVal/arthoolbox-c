@@ -277,12 +277,12 @@ static inline void atb_List_Pop(struct atb_List *const node);
  *  \note Complexity: O(n)
  *  \note Use the parent data struct as iterator
  */
-#define atb_List_ForEachEntry(entry_it, member, list_head)                 \
-  for ((entry_it) =                                                        \
-           atb_List_Entry((list_head)->next, typeof(*(entry_it)), member); \
-       (&(entry_it)->member) != (list_head);                               \
-       (entry_it) =                                                        \
-           atb_List_Entry((list_head)->next, typeof(*(entry_it)), member))
+#define atb_List_ForEachEntry(entry_it, member, list_head)                     \
+  for ((entry_it) =                                                            \
+           atb_List_Entry((list_head)->next, __typeof__(*(entry_it)), member); \
+       (&(entry_it)->member) != (list_head);                                   \
+       (entry_it) = atb_List_Entry((entry_it)->member.next,                    \
+                                   __typeof__(*(entry_it)), member))
 
 /**
  *  \brief Backward iterate (using ->prev) over the double linked list
