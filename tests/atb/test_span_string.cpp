@@ -1,5 +1,7 @@
 #include "test_span_string.hpp"
 
+#include <iomanip>
+
 using namespace std::string_view_literals;
 
 auto operator<<(std::ostream &os, atb_StrSpan span) -> std::ostream & {

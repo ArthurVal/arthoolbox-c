@@ -1,5 +1,7 @@
 #include "test_compare.hpp"
 
+#include <iomanip>
+
 namespace atb {
 namespace {
 
