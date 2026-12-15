@@ -70,17 +70,17 @@ extern "C" {
  *  // Traversing the list requires an iterator
  *  struct atb_List *node = NULL;
  *
- *  atb_DLinkedlist_ForEach(node, &(my_list)) {
+ *  atb_List_ForEach(node, &(my_list)) {
  *    // atd_List data struct is of no use directly.
  *    // You can use _Entry in order to retreive the parent struct (here Toto)
- *    struct Toto* toto = atb_DLinkedlist_Entry(node, struct Toto, linked_list);
+ *    struct Toto* toto = atb_List_Entry(node, struct Toto, linked_list);
  *
  *    // toto should points to _0, _1 then _2.
  *  }
  *
  *  // Since this is a double linked list, you obviously can iterate backwards
- *  atb_DLinkedlist_ForEachR(node, &(my_list)) {
- *    struct Toto* toto = atb_DLinkedlist_Entry(node, struct Toto, linked_list);
+ *  atb_List_ForEachR(node, &(my_list)) {
+ *    struct Toto* toto = atb_List_Entry(node, struct Toto, linked_list);
  *    // toto should points to _2, _1 then _0.
  *  }
  *
@@ -96,9 +96,9 @@ typedef struct atb_List atb_List;
  *  \brief Retreive the ptr of the data structure containing the give node_ptr,
  *  based on the parent struct type and the member name of the node
  *
- *  \param[in] node_ptr A atb_DLinkedlist ptr
+ *  \param[in] node_ptr A atb_List ptr
  *  \param[in] type The parent struct type containing the node_ptr
- *  \param[in] member The name of the atb_DLinkedlist member inside type
+ *  \param[in] member The name of the atb_List member inside type
  *
  *  \return type* The parent struct ptr containing node_ptr
  */
@@ -248,8 +248,8 @@ static inline void atb_List_Pop(struct atb_List *const node);
 /**
  *  \brief Forward iterate (using ->next) over the double linked list
  *
- *  \param[in] node_it A atb_DLinkedlist ptr variable used as an iterator
- *  \param[in] list_head A atb_DLinkedlist* List head we wish to iterate over
+ *  \param[in] node_it A atb_List ptr variable used as an iterator
+ *  \param[in] list_head A atb_List* List head we wish to iterate over
  *
  *  \pre list_head != NULL
  *  \pre list_head doesn't contained any corrupted node
@@ -265,9 +265,9 @@ static inline void atb_List_Pop(struct atb_List *const node);
  *  \brief Forward iterate over a double linked list using parent struct
  * iterator
  *
- *  \param[in] entry_it An iterator to a struct containing a atb_DLinkedlist
- *  \param[in] member Name of the atb_DLinkedlist inside the type of entry_it
- *  \param[in] list_head A atb_DLinkedlist* List head we wish to iterate over
+ *  \param[in] entry_it An iterator to a struct containing a atb_List
+ *  \param[in] member Name of the atb_List inside the type of entry_it
+ *  \param[in] list_head A atb_List* List head we wish to iterate over
  *
  *  \pre list_head != NULL
  *  \pre list_head doesn't contained any corrupted node
@@ -286,8 +286,8 @@ static inline void atb_List_Pop(struct atb_List *const node);
 /**
  *  \brief Backward iterate (using ->prev) over the double linked list
  *
- *  \param[in] node_it A atb_DLinkedlist ptr variable used as an iterator
- *  \param[in] list_head A atb_DLinkedlist* List head we wish to iterate over
+ *  \param[in] node_it A atb_List ptr variable used as an iterator
+ *  \param[in] list_head A atb_List* List head we wish to iterate over
  *
  *  \pre list_head != NULL
  *  \pre list_head doesn't contained any corrupted
