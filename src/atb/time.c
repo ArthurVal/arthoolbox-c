@@ -23,7 +23,7 @@ static bool stamp_ToNs(uint64_t stamp, struct atb_Ratio to_sec,
     *dest = stamp;
   }
 
-  return true;
+  return success;
 }
 
 bool atb_timespec_Set(struct timespec *const self, uint64_t stamp,
@@ -31,21 +31,29 @@ bool atb_timespec_Set(struct timespec *const self, uint64_t stamp,
   assert(self != NULL);
   assert(to_sec.den != 0);
 
-  bool success = true;
+  bool success = false;
+  uint64_t sec = 0;
+  uint64_t nsec = 0;
 
   if (atb_Ratio_Ge(to_sec, K_ATB_RATIO_1)) {
-    if (atb_Ratio_Apply_u64(to_sec, stamp, &(stamp)) && (stamp <= INT64_MAX)) {
-      self->tv_sec = (__typeof__(self->tv_sec))stamp;
-      self->tv_nsec = 0;
+    if (atb_Ratio_Apply_u64(to_sec, stamp, &sec)) {
+      nsec = 0;
+      success = true;
+    }
+  } else if (stamp_ToNs(stamp, to_sec, &stamp)) {
+    sec = stamp / K_ATB_NS.den;
+    nsec = stamp % K_ATB_NS.den;
+    success = true;
+  }
+
+  if (success) {
+    __typeof__(self->tv_sec) casted_sec = (__typeof__(self->tv_sec))sec;
+    if ((casted_sec >= 0) && ((uint64_t)casted_sec == sec)) {
+      self->tv_sec = casted_sec;
+      self->tv_nsec = (__typeof__(self->tv_nsec))nsec;
     } else {
       success = false;
     }
-  } else if (stamp_ToNs(stamp, to_sec, &(stamp)) &&
-             ((stamp / K_ATB_NS.den) <= INT64_MAX)) {
-    self->tv_sec = (__typeof__(self->tv_sec))(stamp / K_ATB_NS.den);
-    self->tv_nsec = (__typeof__(self->tv_nsec))(stamp % K_ATB_NS.den);
-  } else {
-    success = false;
   }
 
   return success;
