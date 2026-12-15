@@ -1,65 +1,79 @@
+#include <cstdint>
+
 #include "atb/bits.h"
 #include "gtest/gtest.h"
 
 namespace atb {
 namespace {
 
-TEST(AtbBitsTest, Mask) {
-  EXPECT_EQ(0b0, ATB_BITMASK());
-  EXPECT_EQ(0b1, ATB_BITMASK(0));
-  EXPECT_EQ(0b10, ATB_BITMASK(1));
-  EXPECT_EQ(0b100, ATB_BITMASK(2));
-  EXPECT_EQ(0b1000, ATB_BITMASK(3));
+// Verify ATB_BIT and ATB_BITMASK_RANGE work as compile-time enum constants
+enum TestRegFlags : std::uint64_t {
+  K_FLAG_EN = ATB_BIT(0),
+  K_FLAG_IRQ = ATB_BIT(1),
+  K_FLAG_SIGN31 = ATB_BIT(31),
+  K_FLAG_MSB63 = ATB_BIT(63),
+  K_FIELD_NIBBLE = ATB_BITMASK_RANGE(7, 4),
+};
 
-  EXPECT_EQ(0b1, ATB_BITMASK(0, 0, 0));
-  EXPECT_EQ(0b111, ATB_BITMASK(0, 1, 2));
-  EXPECT_EQ(0b10110, ATB_BITMASK(1, 4, 2));
+TEST(AtbBitsTest, BitAndRange) {
+  EXPECT_EQ(UINT64_C(0x1), ATB_BIT(0));
+  EXPECT_EQ(UINT64_C(0x2), ATB_BIT(1));
+  EXPECT_EQ(UINT64_C(1) << 31, ATB_BIT(31));
+  EXPECT_EQ(UINT64_C(1) << 32, ATB_BIT(32));
+  EXPECT_EQ(UINT64_C(1) << 63, ATB_BIT(63));
+
+  // Contiguous ranges (GENMASK)
+  EXPECT_EQ(UINT64_C(0x1), ATB_BITMASK_RANGE(0, 0));
+  EXPECT_EQ(UINT64_C(1) << 63, ATB_BITMASK_RANGE(63, 63));
+  EXPECT_EQ(UINT64_C(0xF0), ATB_BITMASK_RANGE(7, 4));
+  EXPECT_EQ(UINT64_C(0xFFFFFFFF), ATB_BITMASK_RANGE(31, 0));
+  EXPECT_EQ(UINT64_C(0xFFFFFFFF00000000), ATB_BITMASK_RANGE(63, 32));
+  EXPECT_EQ(~UINT64_C(0), ATB_BITMASK_RANGE(63, 0));
+
+  // Operator precedence
+  EXPECT_EQ(~UINT64_C(0xF0), ~ATB_BITMASK_RANGE(7, 4));
 }
 
-TEST(AtbBitsTest, HasAllOf) {
-  EXPECT_TRUE(ATB_BITS_HasAllOf(0b1, 0));
-  EXPECT_FALSE(ATB_BITS_HasAllOf(0b1, 1));
-  EXPECT_TRUE(ATB_BITS_HasAllOf(0b11, 0, 1));
-  EXPECT_TRUE(ATB_BITS_HasAllOf(0b11, 1, 0));
-  EXPECT_TRUE(ATB_BITS_HasAllOf(0b1011, 1, 0));
-  EXPECT_FALSE(ATB_BITS_HasAllOf(0b10, 1, 0));
-  EXPECT_FALSE(ATB_BITS_HasAllOf(0b01, 1, 0));
+TEST(AtbBitsTest, HasAllAndHasAny) {
+  constexpr std::uint64_t mask = K_FLAG_EN | K_FLAG_IRQ;
+
+  EXPECT_TRUE(atb_Bits_HasAll(0b1, K_FLAG_EN));
+  EXPECT_FALSE(atb_Bits_HasAll(0b1, K_FLAG_IRQ));
+  EXPECT_TRUE(atb_Bits_HasAll(0b11, mask));
+  EXPECT_TRUE(atb_Bits_HasAll(0b1011, mask));
+  EXPECT_FALSE(atb_Bits_HasAll(0b10, mask));
+  EXPECT_FALSE(atb_Bits_HasAll(0b01, mask));
+
+  EXPECT_TRUE(atb_Bits_HasAny(0b10, mask));
+  EXPECT_TRUE(atb_Bits_HasAny(0b01, mask));
+  EXPECT_FALSE(atb_Bits_HasAny(0b1100, mask));
+
+  // High 64-bit flags
+  EXPECT_TRUE(atb_Bits_HasAll(K_FLAG_SIGN31 | K_FLAG_MSB63, K_FLAG_MSB63));
 }
 
-TEST(AtbBitsTest, HasAnyOf) {
-  EXPECT_TRUE(ATB_BITS_HasAnyOf(0b1, 0));
-  EXPECT_FALSE(ATB_BITS_HasAnyOf(0b1, 1));
-  EXPECT_TRUE(ATB_BITS_HasAnyOf(0b11, 0, 1));
-  EXPECT_TRUE(ATB_BITS_HasAnyOf(0b11, 1, 0));
-  EXPECT_TRUE(ATB_BITS_HasAnyOf(0b1011, 1, 0));
-  EXPECT_TRUE(ATB_BITS_HasAnyOf(0b10, 1, 0));
-  EXPECT_TRUE(ATB_BITS_HasAnyOf(0b01, 1, 0));
-}
+TEST(AtbBitsTest, SetClearToggleAcrossWidths) {
+  // Narrow type (uint8_t) - checks no narrowing/promotion issues
+  std::uint8_t u8 = 0;
+  ATB_BITS_Set(u8, ATB_BIT(0) | ATB_BIT(7));
+  EXPECT_EQ(u8, 0x81u);
 
-TEST(AtbBitsTest, Set) {
-  std::size_t value = 0;
+  ATB_BITS_Toggle(u8, ATB_BIT(0) | ATB_BIT(3));
+  EXPECT_EQ(u8, 0x88u);
 
-  ATB_BITS_Set(value, 0, 1);
-  EXPECT_EQ(value, 0b11);
+  ATB_BITS_Clear(u8, K_FIELD_NIBBLE | ATB_BIT(7));
+  EXPECT_EQ(u8, 0x08u);
 
-  ATB_BITS_Set(value, 4);
-  EXPECT_EQ(value, 0b1'0011);
+  // Full 64-bit width
+  std::uint64_t u64 = 0;
+  ATB_BITS_Set(u64, K_FLAG_EN | K_FLAG_SIGN31 | K_FLAG_MSB63);
+  EXPECT_TRUE(atb_Bits_HasAll(u64, K_FLAG_EN | K_FLAG_SIGN31 | K_FLAG_MSB63));
 
-  ATB_BITS_Set(value, 4, 5, 1);
-  EXPECT_EQ(value, 0b11'0011);
-}
-
-TEST(AtbBitsTest, Unset) {
-  std::size_t value = 0xFF;
-
-  ATB_BITS_Unset(value, 0, 1);
-  EXPECT_EQ(value, 0b1111'1100);
-
-  ATB_BITS_Unset(value, 0);
-  EXPECT_EQ(value, 0b1111'1100);
-
-  ATB_BITS_Unset(value, 4, 5, 1);
-  EXPECT_EQ(value, 0b1100'1100);
+  // Clearing with a small int literal mask on a 64-bit target must NOT
+  // clobber upper 32 bits!
+  ATB_BITS_Clear(u64, 0x1);
+  EXPECT_FALSE(atb_Bits_HasAny(u64, K_FLAG_EN));
+  EXPECT_TRUE(atb_Bits_HasAll(u64, K_FLAG_SIGN31 | K_FLAG_MSB63));
 }
 
 } // namespace
