@@ -1,5 +1,8 @@
 #pragma once
 
+#include <stdbool.h>
+#include <stddef.h>
+
 #if defined(__cplusplus)
 extern "C" {
 #endif
@@ -83,7 +86,7 @@ extern "C" {
  *  \param[in] array Static C array (size known at compile time, do not work on
  *                   raw pointers)
  */
-#define atb_Array_Begin(array) array
+#define atb_Array_Begin(array) (&(array)[0])
 
 /**
  *  \return The address of the ONE PAST THE LAST element of a static array
@@ -95,7 +98,7 @@ extern "C" {
  *  \param[in] array Static C array (size known at compile time, do not work on
  *                   raw pointers)
  */
-#define atb_Array_End(array) atb_Array_Begin(array) + atb_Array_Size(array)
+#define atb_Array_End(array) (atb_Array_Begin(array) + atb_Array_Size(array))
 
 /**
  *  \brief Alias used to do a for loop on all elements of a static C array
@@ -132,8 +135,8 @@ extern "C" {
  *                       it evaluates to TRUE
  */
 #define atb_Array_ForEach(elem, array, predicate) \
-  for (elem = atb_Array_Begin(array);             \
-       (elem != atb_Array_End(array)) && (!(predicate)); ++elem)
+  for ((elem) = atb_Array_Begin(array);           \
+       ((elem) != atb_Array_End(array)) && (!(predicate)); ++(elem))
 
 /**
  *  \brief Same as _ForEach without the safe predicate
@@ -178,19 +181,7 @@ extern "C" {
  *  \param[in] array Static C array (size known at compile time, do not work on
  *                   raw pointers)
  */
-#define atb_Array_RBegin(array) atb_Array_End(array) - 1
-
-/**
- *  \return The address of the ONE BEFORE THE FIRST element of a static array
- *
- *  \note Mainly used for iterating over the array
- *
- *  \warning This address cannot be dereferenced
- *
- *  \param[in] array Static C array (size known at compile time, do not work on
- *                   raw pointers)
- */
-#define atb_Array_REnd(array) atb_Array_RBegin(array) - atb_Array_Size(array)
+#define atb_Array_RBegin(array) (atb_Array_End(array) - 1)
 
 /**
  *  \brief Same as _ForEach but in REVERSE order
@@ -205,7 +196,7 @@ extern "C" {
  *    puts("- Begin");
  *
  *    int *elem = NULL;
- *    atb_Array_ForEachR(elem, my_static_array, *elem == 4) {
+ *    atb_Array_RForEach(elem, my_static_array, *elem == 4) {
  *      printf("%d, ", *elem);
  *    }
  *
@@ -227,8 +218,8 @@ extern "C" {
  *                       it evaluates to TRUE
  */
 #define atb_Array_RForEach(elem, array, predicate) \
-  for (elem = atb_Array_RBegin(array);             \
-       (elem != atb_Array_REnd(array)) && (!(predicate)); --elem)
+  for ((elem) = atb_Array_End(array);              \
+       ((elem) != atb_Array_Begin(array)) && ((--(elem)), !(predicate));)
 
 /**
  *  \brief Same as _RForEach without the safe predicate
