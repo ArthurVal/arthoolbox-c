@@ -139,8 +139,7 @@ typedef struct atb_List atb_List;
  *    .c = 2.718281,
  *  };
  */
-#define atb_List_INITIALIZE(node) \
-  { &(node), &(node) }
+#define atb_List_INITIALIZE(node) {&(node), &(node)}
 
 /**
  *  \brief Declare a new list HEAD variable with name 'n'
