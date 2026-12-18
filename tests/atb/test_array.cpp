@@ -72,13 +72,54 @@ TEST(AtbArrayTest, IsOutOfRange) {
   EXPECT_TRUE(
       atb_Array_IsOutOfRange(arr, std::numeric_limits<std::size_t>::max()));
 
-  // Unsigned indices (uint32_t): the deliberate intmax_t cast must keep the
-  // check correct for unsigned types (issue #20)
+  // Unsigned indices (uint32_t): the uintmax_t comparison must keep the check
+  // correct for unsigned types (issue #20)
   EXPECT_FALSE(atb_Array_IsOutOfRange(arr, std::uint32_t{0}));
   EXPECT_FALSE(atb_Array_IsOutOfRange(arr, std::uint32_t{19}));
   EXPECT_TRUE(atb_Array_IsOutOfRange(arr, std::uint32_t{20}));
   EXPECT_TRUE(
       atb_Array_IsOutOfRange(arr, std::numeric_limits<std::uint32_t>::max()));
+
+  // Boundaries: idx == size - 1 is in range, idx == size is not
+  EXPECT_FALSE(atb_Array_IsOutOfRange(arr, atb_Array_Size(arr) - 1));
+  EXPECT_TRUE(atb_Array_IsOutOfRange(arr, atb_Array_Size(arr)));
+
+  // Negative indices of various signed widths
+  EXPECT_TRUE(atb_Array_IsOutOfRange(arr, static_cast<signed char>(-1)));
+  EXPECT_TRUE(atb_Array_IsOutOfRange(arr, static_cast<short>(-1)));
+  EXPECT_TRUE(atb_Array_IsOutOfRange(arr, -1L));
+  EXPECT_TRUE(atb_Array_IsOutOfRange(arr, std::int64_t{-1}));
+
+  // 64 bits unsigned values above UINT32_MAX must not be truncated (e.g.
+  // 0x100000000 must not wrap to 0, nor 0x100000005 to 5)
+  EXPECT_TRUE(atb_Array_IsOutOfRange(arr, std::uint64_t{0x100000000}));
+  EXPECT_TRUE(atb_Array_IsOutOfRange(arr, std::uint64_t{0x100000005}));
+  EXPECT_TRUE(atb_Array_IsOutOfRange(
+      arr, std::uint64_t{std::numeric_limits<std::uint32_t>::max()} + 1));
+  EXPECT_TRUE(
+      atb_Array_IsOutOfRange(arr, std::numeric_limits<std::uint64_t>::max()));
+
+  // Extremes of the widest integer types
+  EXPECT_TRUE(
+      atb_Array_IsOutOfRange(arr, std::numeric_limits<std::intmax_t>::min()));
+  EXPECT_TRUE(
+      atb_Array_IsOutOfRange(arr, std::numeric_limits<std::intmax_t>::max()));
+  EXPECT_TRUE(
+      atb_Array_IsOutOfRange(arr, std::numeric_limits<std::uintmax_t>::max()));
+  EXPECT_FALSE(atb_Array_IsOutOfRange(arr, std::intmax_t{0}));
+  EXPECT_FALSE(atb_Array_IsOutOfRange(arr, std::uintmax_t{19}));
+}
+
+TEST(AtbArrayTest, IsOutOfRangeEvaluatesIdxOnce) {
+  int arr[4] = {0};
+  int i = 0;
+
+  EXPECT_FALSE(atb_Array_IsOutOfRange(arr, i++));
+  EXPECT_EQ(i, 1);
+
+  i = -1;
+  EXPECT_TRUE(atb_Array_IsOutOfRange(arr, i++));
+  EXPECT_EQ(i, 0);
 }
 
 TEST(AtbArrayTest, ForEachForward) {

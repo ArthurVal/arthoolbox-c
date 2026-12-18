@@ -2,7 +2,7 @@
 
 #include <stdbool.h>
 #include <stddef.h>
-#include <stdint.h> /* intmax_t */
+#include <stdint.h> /* uintmax_t */
 
 #if defined(__cplusplus)
 extern "C" {
@@ -76,17 +76,20 @@ extern "C" {
  *                   raw pointers)
  *  \param[in] idx Index we wish to check for
  *
- *  \note `idx` is evaluated twice: it must not bear any side effect.
+ *  \note `idx` is evaluated exactly once.
  *
- *  \note The negative check deliberately casts `idx` to intmax_t (the widest
- *        signed integer type): for an unsigned `idx`, `(idx) < 0` would
- *        always be false and would trigger -Wtype-limits warnings. Any
- *        unsigned value too large for intmax_t converts to a negative value
- *        (or is caught by the size comparison below), so it is correctly
- *        reported as out of range.
+ *  \note The check is a single comparison done in uintmax_t (the widest
+ *        unsigned integer type), which is fully portable and warning-free
+ *        (no -Wtype-limits / -Wsign-compare) for both signed and unsigned
+ *        `idx`:
+ *        - a negative signed `idx` converts (modulo 2^N, well-defined) to a
+ *          value >= UINTMAX_MAX - INTMAX_MAX, larger than any real array size,
+ *          so it is reported as out of range;
+ *        - an unsigned `idx` is never truncated, since no integer type is
+ *          wider than uintmax_t.
  */
 #define atb_Array_IsOutOfRange(array, idx) \
-  (((intmax_t)(idx) < 0) || (atb_Array_Size(array) <= (size_t)(idx)))
+  ((uintmax_t)(idx) >= (uintmax_t)atb_Array_Size(array))
 
 /**
  *  \return The address of the FIRST element of a static array
