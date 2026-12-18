@@ -42,14 +42,15 @@ typedef enum {
  * - Any other ASCII digit (including standalone `"0"`): K_ATB_INT_DEC
  *   (consumes 0 chars)
  *
- * \note A leading `'+'` or `'-'` is validated (must be followed by a digit)
- *       and preserved at the front of \a remaining so subsequent signed
- *       parsing sees the sign.
+ * \note A leading `'+'` or `'-'` is validated (must be followed by a digit).
+ *       The sign is NOT preserved in \a remaining (a contiguous view cannot
+ *       keep the sign while removing a base prefix located between the sign
+ *       and the digits); inspect the first character of \a str to recover it.
  *
  * \param[in] str Input string view to inspect.
  * \param[out] base Deduced integer base.
- * \param[out] remaining Optional. View of \a str with any base prefix stripped
- *                       (sign preserved if present).
+ * \param[out] remaining Optional. View of the digits only: any leading sign
+ *                       and base prefix are stripped from \a str.
  * \param[out] err Optional. Error set on failure:
  *                 - K_ATB_ERROR_GENERIC_INVALID_ARGUMENT: \a str is empty.
  *                 - K_ATB_ERROR_GENERIC_ARGUMENT_OUT_OF_DOMAIN: \a str does not
