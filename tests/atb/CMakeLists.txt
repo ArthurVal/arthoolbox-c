@@ -19,23 +19,26 @@ add_executable(${PROJECT_NAME}-test
 
 target_include_directories(${PROJECT_NAME}-test
   PRIVATE
-  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}>
-  $<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}>
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}>
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}>
 )
 
 target_link_libraries(${PROJECT_NAME}-test
-  PRIVATE ${PROJECT_NAME}::${PROJECT_NAME}
-  PRIVATE GTest::gtest_main
-  PRIVATE GTest::gmock_main
+  PRIVATE
+    ${PROJECT_NAME}::${PROJECT_NAME}
+    GTest::gtest
+    GTest::gmock_main
 )
 
 target_compile_options(${PROJECT_NAME}-test
   PRIVATE
-  -Wall
-  -Wextra
-  -Wshadow
-  -Wnon-virtual-dtor
-  # -Wpedantic
+    $<$<CXX_COMPILER_ID:GNU,Clang,AppleClang>:
+      -Wall
+      -Wextra
+      -Wshadow
+      -Wnon-virtual-dtor
+    >
+    $<$<CXX_COMPILER_ID:MSVC>:/W4>
 )
 
 target_compile_features(${PROJECT_NAME}-test

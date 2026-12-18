@@ -11,64 +11,62 @@ add_library(${PROJECT_NAME}::${PROJECT_NAME} ALIAS ${PROJECT_NAME})
 
 target_include_directories(${PROJECT_NAME}
   PUBLIC
-  $<BUILD_INTERFACE:${CMAKE_SOURCE_DIR}/include>
-  $<BUILD_INTERFACE:${CMAKE_BINARY_DIR}/include>
-  $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
+    $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include>
+    $<BUILD_INTERFACE:${PROJECT_BINARY_DIR}/include>
+    $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
 
   PRIVATE
-  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}>
-  $<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}>
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}>
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}>
 )
 
 target_compile_features(${PROJECT_NAME}
   PUBLIC
-  c_std_11
+    c_std_11
 )
 
 target_compile_options(${PROJECT_NAME}
   PRIVATE
-  -Wall
-  -Wextra
-  -Wpedantic
-  -Wshadow
-  -Wdouble-promotion
-  -Wundef
-  -Wconversion
-  # -Werror
+    $<$<C_COMPILER_ID:GNU,Clang,AppleClang>:
+      -Wall
+      -Wextra
+      -Wpedantic
+      -Wshadow
+      -Wdouble-promotion
+      -Wundef
+      -Wconversion
+    >
+    $<$<C_COMPILER_ID:MSVC>:/W4>
 )
 
 target_compile_definitions(${PROJECT_NAME}
-  PUBLIC $<$<STREQUAL:$<TARGET_PROPERTY:${PROJECT_NAME},TYPE>,SHARED_LIBRARY>:-D${PROJECT_PREFIX}_IS_SHARED>
-  PRIVATE -D${PROJECT_PREFIX}_DO_EXPORT
+  PUBLIC
+    $<$<STREQUAL:$<TARGET_PROPERTY:${PROJECT_NAME},TYPE>,SHARED_LIBRARY>:${PROJECT_PREFIX}_IS_SHARED>
+  PRIVATE
+    ${PROJECT_PREFIX}_DO_EXPORT
 )
 
 set_target_properties(${PROJECT_NAME} PROPERTIES
-  # All symbols are NO_EXPORT by default
   C_VISIBILITY_PRESET hidden
-
-  # Add the '-debug' when compiled in CMAKE_BUILD_TYPE=DEBUG
   DEBUG_POSTFIX "-debug"
-
-  # Name used when exporting (otherwise will be the target name)
-  # EXPORT_NAME "${PROJECT_NAME}"
-
-  # Version stuff for the export lib names, that handles symlinks
-  # like:
-  # libtoto.so -> libtoto.1.so -> libtoto.1.0.2.so
   VERSION ${PROJECT_VERSION}
   SOVERSION ${PROJECT_VERSION_MAJOR}
   COMPATIBLE_INTERFACE_STRING ${PROJECT_VERSION_MAJOR}
 )
 
-install(
-  TARGETS ${PROJECT_NAME}
-  EXPORT ${PROJECT_NAME}Core
-  LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
-  ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
-)
+if(${PROJECT_PREFIX}_ENABLE_INSTALL)
+  install(
+    TARGETS ${PROJECT_NAME}
+    EXPORT ${PROJECT_NAME}Core
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+    LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+    ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
+    INCLUDES DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
+  )
 
-install(
-  EXPORT ${PROJECT_NAME}Core
-  NAMESPACE ${PROJECT_NAME}::
-  DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/${PROJECT_NAME}
-)
+  install(
+    EXPORT ${PROJECT_NAME}Core
+    NAMESPACE ${PROJECT_NAME}::
+    DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/${PROJECT_NAME}"
+  )
+endif()

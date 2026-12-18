@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.12)
+cmake_minimum_required(VERSION 3.15)
 
 project(atb
   VERSION 0.0.1
@@ -10,6 +10,12 @@ project(atb
 # Uppercase prefix used by all CMake options / definitions / ... of this project
 string(TOUPPER ${PROJECT_NAME} PROJECT_PREFIX)
 string(REPLACE "-" "_" PROJECT_PREFIX ${PROJECT_PREFIX})
+
+# IS_TOP_LEVEL ################################################################
+string(COMPARE
+  EQUAL "${CMAKE_SOURCE_DIR}" "${PROJECT_SOURCE_DIR}"
+  ${PROJECT_PREFIX}_IS_TOP_LEVEL
+)
 
 ###############################################################################
 #                               GLOBAL includes                               #
@@ -27,7 +33,10 @@ include(CMakePackageConfigHelpers)
 
 # Common usefull cmake macros/functions...
 include(cmake/common.cmake)
-common_disable_in_src_builds()
+
+if(${PROJECT_PREFIX}_IS_TOP_LEVEL)
+  common_disable_in_src_builds()
+endif()
 
 ###############################################################################
 #                            GLOBAL USEFULL OPTIONS                           #
@@ -50,17 +59,16 @@ cmake_print_variables(CMAKE_C_STANDARD_REQUIRED)
 cmake_print_variables(CMAKE_INSTALL_PREFIX)
 
 # BUILD_TYPE ##################################################################
-common_warn_build_type(DEFAULT RELEASE)
+if(${PROJECT_PREFIX}_IS_TOP_LEVEL)
+  common_warn_build_type(DEFAULT Release)
+endif()
 cmake_print_variables(CMAKE_BUILD_TYPE)
 
 # BUILD_SHARED_LIBS ###########################################################
 # When not defined, add a hint to user that this exists (already OFF by default)
-if(NOT DEFINED BUILD_SHARED_LIBS)
-  message(WARNING
-    " BUILD_SHARED_LIBS has not been defined.\n"
-    " Default to OFF\n"
-  )
-  option(BUILD_SHARED_LIBS "Create shared libs (.so)" OFF)
+if(${PROJECT_PREFIX}_IS_TOP_LEVEL AND NOT DEFINED BUILD_SHARED_LIBS)
+  message(STATUS "BUILD_SHARED_LIBS not defined -> defaulting to OFF")
+  option(BUILD_SHARED_LIBS "Create shared libs (.so/.dll)" OFF)
 endif()
 cmake_print_variables(BUILD_SHARED_LIBS)
 
@@ -70,26 +78,24 @@ cmake_print_variables(BUILD_SHARED_LIBS)
 # N/A
 
 ###############################################################################
+#                                 CONFIG FILES                                #
+###############################################################################
+configure_file(
+  "${PROJECT_SOURCE_DIR}/include/${PROJECT_NAME}/config.h.in"
+  "${PROJECT_BINARY_DIR}/include/${PROJECT_NAME}/config.h"
+  @ONLY
+)
+
+configure_file(
+  "${PROJECT_SOURCE_DIR}/include/${PROJECT_NAME}/export.h.in"
+  "${PROJECT_BINARY_DIR}/include/${PROJECT_NAME}/export.h"
+  @ONLY
+)
+
+###############################################################################
 #                                    BUILD                                    #
 ###############################################################################
 add_subdirectory(src)
-
-###############################################################################
-#                                 CONFIG FILES                                #
-###############################################################################
-# Construct the project global config.h
-configure_file(
-  include/${PROJECT_NAME}/config.h.in
-  include/${PROJECT_NAME}/config.h
-  @ONLY
-)
-
-# Construct the project global export.h
-configure_file(
-  include/${PROJECT_NAME}/export.h.in
-  include/${PROJECT_NAME}/export.h
-  @ONLY
-)
 
 ###############################################################################
 #                                  UNIT TESTS                                 #
@@ -98,14 +104,15 @@ configure_file(
 # We create a single value independent of BUILD_TESTING in case we want to
 # enable the unit tests only for this package. BUILD_TESTING enables unit tests
 # globally.
+set(_default_testing OFF)
+if(${PROJECT_PREFIX}_IS_TOP_LEVEL AND BUILD_TESTING)
+  set(_default_testing ON)
+endif()
+
 option(${PROJECT_PREFIX}_ENABLE_TESTING
   "Enable unittests for project \"${PROJECT_PREFIX}\""
-  OFF
+  ${_default_testing}
 )
-
-if(BUILD_TESTING)
-  set(${PROJECT_PREFIX}_ENABLE_TESTING ON)
-endif()
 cmake_print_variables(${PROJECT_PREFIX}_ENABLE_TESTING)
 
 if(${PROJECT_PREFIX}_ENABLE_TESTING)
@@ -126,38 +133,36 @@ endif()
 ###############################################################################
 #                                   INSTALL                                   #
 ###############################################################################
-# Public headers from include/
-install(
-  DIRECTORY
-  $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include/>
-  $<BUILD_INTERFACE:${PROJECT_BINARY_DIR}/include/>
-  DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
-  PATTERN "*.in" EXCLUDE
-  PATTERN "*.h"
-  PATTERN "*.hpp"
+option(${PROJECT_PREFIX}_ENABLE_INSTALL
+  "Generate install target for \"${PROJECT_PREFIX}\""
+  ${ATB_IS_TOP_LEVEL}
 )
 
-# # Create and install Config and ConfigVersion.cmake  ###########################
-# # Create ConfigVersion.cmake, used by find_package() for version checks
-# write_basic_package_version_file(
-#   "${CMAKE_CURRENT_BINARY_DIR}/${PROJECT_NAME}ConfigVersion.cmake"
-#   VERSION "${PROJECT_VERSION}"
-#   COMPATIBILITY AnyNewerVersion
-# )
+if(${PROJECT_PREFIX}_ENABLE_INSTALL)
+  install(
+    DIRECTORY
+      "${PROJECT_SOURCE_DIR}/include/"
+      "${PROJECT_BINARY_DIR}/include/"
+    DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
+    PATTERN "*.in" EXCLUDE
+  )
 
-# # Create the '${PROJECT_NAME}Config.cmake' using
-# # '${CMAKE_CURRENT_SOURCE_DIR}/cmake/Config.cmake.in'
-# configure_package_config_file(
-#   ${CMAKE_CURRENT_SOURCE_DIR}/cmake/Config.cmake.in
-#   "${CMAKE_CURRENT_BINARY_DIR}/${PROJECT_NAME}Config.cmake"
-#   INSTALL_DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/${PROJECT_NAME}
-# )
+  write_basic_package_version_file(
+    "${CMAKE_CURRENT_BINARY_DIR}/${PROJECT_NAME}ConfigVersion.cmake"
+    VERSION "${PROJECT_VERSION}"
+    COMPATIBILITY SameMajorVersion
+  )
 
-# # Install files created above
-# install(
-#   FILES
-#   "${CMAKE_CURRENT_BINARY_DIR}/${PROJECT_NAME}Config.cmake"
-#   "${CMAKE_CURRENT_BINARY_DIR}/${PROJECT_NAME}ConfigVersion.cmake"
+  configure_package_config_file(
+    "${PROJECT_SOURCE_DIR}/cmake/Config.cmake.in"
+    "${CMAKE_CURRENT_BINARY_DIR}/${PROJECT_NAME}Config.cmake"
+    INSTALL_DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/${PROJECT_NAME}"
+  )
 
-#   DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/${PROJECT_NAME}
-# )
+  install(
+    FILES
+      "${CMAKE_CURRENT_BINARY_DIR}/${PROJECT_NAME}Config.cmake"
+      "${CMAKE_CURRENT_BINARY_DIR}/${PROJECT_NAME}ConfigVersion.cmake"
+    DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/${PROJECT_NAME}"
+  )
+endif()
