@@ -21,13 +21,14 @@ jobs:
         include:
           - os: ubuntu-latest
             artifact: atb-linux-x86_64.tar.gz
-          - os: macos-latest
-            artifact: atb-macos-universal.tar.gz
-            cmake_args: -DCMAKE_OSX_ARCHITECTURES=arm64;x86_64
-          # Windows is intentionally not built for releases yet: the MSVC
-          # build currently fails (POSIX nanosleep() in src/atb/time.c,
-          # errno-based error enum #29, GNU extensions in public headers #43).
-          # Re-add the entry below once ci-windows.yml is green:
+            cmake_args: ""
+          # Linux only for now. macOS (universal: pass
+          # cmake_args: -DCMAKE_OSX_ARCHITECTURES=arm64;x86_64, verified by the
+          # lipo step below) and Windows will be re-added once their CI is
+          # enabled; the platform-specific steps below are kept for that:
+          # - os: macos-latest
+          #   artifact: atb-macos-universal.tar.gz
+          #   cmake_args: -DCMAKE_OSX_ARCHITECTURES=arm64;x86_64
           # - os: windows-latest
           #   artifact: atb-windows-x86_64.zip
     runs-on: ${{ matrix.os }}
@@ -87,8 +88,13 @@ jobs:
       - name: Create the GitHub release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
         run: |
-          gh release create "${{ github.ref_name }}" artifacts/* \
-            --title "${{ github.ref_name }}" \
+          # Tags with a pre-release suffix (vX.Y.Z-rc.1, ...) are published
+          # as pre-releases.
+          prerelease=()
+          if [[ "$TAG" == *-* ]]; then prerelease=(--prerelease); fi
+          gh release create "$TAG" artifacts/* \
+            --title "$TAG" \
             --notes-file RELEASE_NOTES.md \
-            --verify-tag
+            --verify-tag "${prerelease[@]}"

@@ -1,8 +1,6 @@
 # arthoolbox-c
 
 [![CI (Linux)](https://github.com/ArthurVal/arthoolbox-c/actions/workflows/ci-linux.yml/badge.svg)](https://github.com/ArthurVal/arthoolbox-c/actions/workflows/ci-linux.yml)
-[![CI (macOS)](https://github.com/ArthurVal/arthoolbox-c/actions/workflows/ci-macos.yml/badge.svg)](https://github.com/ArthurVal/arthoolbox-c/actions/workflows/ci-macos.yml)
-[![CI (Windows)](https://github.com/ArthurVal/arthoolbox-c/actions/workflows/ci-windows.yml/badge.svg)](https://github.com/ArthurVal/arthoolbox-c/actions/workflows/ci-windows.yml)
 
 A C11 general-purpose toolbox: small, composable building blocks (spans,
 intrusive lists, ratios, safe integer arithmetic, string conversion, time
@@ -30,8 +28,9 @@ utilities, ...) with no dependencies.
 
 ## Requirements
 
-- A C11 compiler (GCC, Clang, MSVC — see the CI badges above for current status).
-- CMake >= 3.15.
+- A C11 compiler. CI currently covers Linux (GCC) only; Clang/macOS builds
+  work locally, MSVC/Windows is not supported yet.
+- CMake >= 3.24.
 - For the tests only: a C++17 compiler and GTest (fetched automatically, see below).
 
 ## Building
@@ -142,11 +141,11 @@ git-cliff -o CHANGELOG.md          # regenerate the full changelog
 2. Regenerate `CHANGELOG.md` with `git-cliff -o CHANGELOG.md` and commit it.
 3. Tag the release commit: `git tag vX.Y.Z`.
 4. Push the tag: `git push origin vX.Y.Z` — the `Release` workflow
-   (`.github/workflows/release.yml`) builds the install trees on Linux
-   (x86_64) and macOS (universal arm64 + x86_64), generates the release
-   notes with git-cliff and publishes a GitHub release with the artifacts
-   attached. Windows artifacts will be added once the MSVC build is green
-   (see `ci-windows.yml`).
+   (`.github/workflows/release.yml`) builds the install tree on Linux
+   (x86_64), generates the release notes with git-cliff and publishes a
+   GitHub release with the artifact attached. Tags with a pre-release
+   suffix (e.g. `v0.1.0-rc.1`) are published as pre-releases. macOS and
+   Windows artifacts will be added once their CI is enabled.
 
 ## License
 
