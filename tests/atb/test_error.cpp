@@ -87,25 +87,25 @@ TEST(AtbErrorTest, GenericErrnoMappingAliases) {
 #endif
 
 #if defined(EWOULDBLOCK)
-  ASSERT_TRUE(atb_GenericError_ToErrno(K_ATB_ERROR_GENERIC_OPERATION_WOULD_BLOCK,
-                                       &errno_value));
+  ASSERT_TRUE(atb_GenericError_ToErrno(
+      K_ATB_ERROR_GENERIC_OPERATION_WOULD_BLOCK, &errno_value));
   EXPECT_EQ(errno_value, EWOULDBLOCK);
 
   ASSERT_TRUE(atb_GenericError_FromErrno(EWOULDBLOCK, &code));
-#if defined(EAGAIN) && (EWOULDBLOCK == EAGAIN)
+#  if defined(EAGAIN) && (EWOULDBLOCK == EAGAIN)
   // Aliased: the more common POSIX name (EAGAIN) wins
   EXPECT_EQ(code, K_ATB_ERROR_GENERIC_RESOURCE_UNAVAILABLE_TRY_AGAIN);
-#else
+#  else
   EXPECT_EQ(code, K_ATB_ERROR_GENERIC_OPERATION_WOULD_BLOCK);
-#endif
+#  endif
 #endif
 
 #if defined(ENOTSUP)
   ASSERT_TRUE(atb_GenericError_FromErrno(ENOTSUP, &code));
   EXPECT_EQ(code, K_ATB_ERROR_GENERIC_NOT_SUPPORTED);
 
-  ASSERT_TRUE(
-      atb_GenericError_ToErrno(K_ATB_ERROR_GENERIC_NOT_SUPPORTED, &errno_value));
+  ASSERT_TRUE(atb_GenericError_ToErrno(K_ATB_ERROR_GENERIC_NOT_SUPPORTED,
+                                       &errno_value));
   EXPECT_EQ(errno_value, ENOTSUP);
 #endif
 
@@ -115,21 +115,21 @@ TEST(AtbErrorTest, GenericErrnoMappingAliases) {
   EXPECT_EQ(errno_value, EOPNOTSUPP);
 
   ASSERT_TRUE(atb_GenericError_FromErrno(EOPNOTSUPP, &code));
-#if defined(ENOTSUP) && (EOPNOTSUPP == ENOTSUP)
+#  if defined(ENOTSUP) && (EOPNOTSUPP == ENOTSUP)
   // Aliased: the more common POSIX name (ENOTSUP) wins
   EXPECT_EQ(code, K_ATB_ERROR_GENERIC_NOT_SUPPORTED);
-#else
+#  else
   EXPECT_EQ(code, K_ATB_ERROR_GENERIC_OPERATION_NOT_SUPPORTED);
-#endif
+#  endif
 #endif
 
 #if defined(EDEADLK)
   ASSERT_TRUE(atb_GenericError_FromErrno(EDEADLK, &code));
   EXPECT_EQ(code, K_ATB_ERROR_GENERIC_RESOURCE_DEADLOCK_WOULD_OCCUR);
-#if defined(EDEADLOCK) && (EDEADLOCK == EDEADLK)
+#  if defined(EDEADLOCK) && (EDEADLOCK == EDEADLK)
   ASSERT_TRUE(atb_GenericError_FromErrno(EDEADLOCK, &code));
   EXPECT_EQ(code, K_ATB_ERROR_GENERIC_RESOURCE_DEADLOCK_WOULD_OCCUR);
-#endif
+#  endif
 #endif
 
 #if defined(ENODATA)
@@ -152,23 +152,23 @@ TEST(AtbErrorTest, Fmt) {
 
   err.category = 0x1A;
   err.code = 42;
-  ASSERT_GT(snprintf(buf, sizeof(buf), K_ATB_FMT_ERROR,
-                     ATB_FMT_VA_ARG_ERROR(err)),
-            0);
+  ASSERT_GT(
+      snprintf(buf, sizeof(buf), K_ATB_FMT_ERROR, ATB_FMT_VA_ARG_ERROR(err)),
+      0);
   EXPECT_STREQ(buf, "{.category=0X1A, .code=42}");
 
   err.category = 0xFF;
   err.code = -123;
-  ASSERT_GT(snprintf(buf, sizeof(buf), K_ATB_FMT_ERROR,
-                     ATB_FMT_VA_ARG_ERROR(err)),
-            0);
+  ASSERT_GT(
+      snprintf(buf, sizeof(buf), K_ATB_FMT_ERROR, ATB_FMT_VA_ARG_ERROR(err)),
+      0);
   EXPECT_STREQ(buf, "{.category=0XFF, .code=-123}");
 
   err.category = 0x01;
   err.code = INT32_MIN;
-  ASSERT_GT(snprintf(buf, sizeof(buf), K_ATB_FMT_ERROR,
-                     ATB_FMT_VA_ARG_ERROR(err)),
-            0);
+  ASSERT_GT(
+      snprintf(buf, sizeof(buf), K_ATB_FMT_ERROR, ATB_FMT_VA_ARG_ERROR(err)),
+      0);
   EXPECT_STREQ(buf, "{.category=0X01, .code=-2147483648}");
 }
 
