@@ -10,6 +10,19 @@
  * these functions convert to/from the platform's errno values. Each
  * mapping is guarded by #ifdef so the code compiles on platforms
  * where the corresponding errno macro does not exist (e.g. MSVC).
+ *
+ * Aliasing rule (FromErrno): some platforms give two errno names the same
+ * value (Linux/macOS: EAGAIN == EWOULDBLOCK; Linux: ENOTSUP == EOPNOTSUPP;
+ * glibc: EDEADLOCK == EDEADLK). FromErrno is an if-else chain, so the FIRST
+ * matching branch wins. Branches are ordered so that the more common POSIX
+ * name wins:
+ *  - EAGAIN      before EWOULDBLOCK -> RESOURCE_UNAVAILABLE_TRY_AGAIN;
+ *  - ENOTSUP     before EOPNOTSUPP  -> NOT_SUPPORTED;
+ *  - EDEADLK only (EDEADLOCK has no dedicated code)
+ *                                   -> RESOURCE_DEADLOCK_WOULD_OCCUR;
+ *  - ENODATA: NO_MESSAGE_AVAILABLE before the DEPRECATED NO_MSG_AVAILABLE.
+ * Keep this ordering when adding/reordering branches. ToErrno is not affected
+ * (every code maps to exactly one errno macro).
  */
 
 bool atb_GenericError_ToErrno(ATB_ERROR_GENERIC code, int *const dest) {
@@ -769,12 +782,6 @@ bool atb_GenericError_FromErrno(int errno_value,
     return true;
   }
 #endif
-#if defined(EWOULDBLOCK)
-  else if (errno_value == EWOULDBLOCK) {
-    *dest = K_ATB_ERROR_GENERIC_OPERATION_WOULD_BLOCK;
-    return true;
-  }
-#endif
 #if defined(EOWNERDEAD)
   else if (errno_value == EOWNERDEAD) {
     *dest = K_ATB_ERROR_GENERIC_OWNER_DEAD;
@@ -814,6 +821,13 @@ bool atb_GenericError_FromErrno(int errno_value,
 #if defined(EAGAIN)
   else if (errno_value == EAGAIN) {
     *dest = K_ATB_ERROR_GENERIC_RESOURCE_UNAVAILABLE_TRY_AGAIN;
+    return true;
+  }
+#endif
+/* Checked AFTER EAGAIN on purpose: see the aliasing rule above */
+#if defined(EWOULDBLOCK)
+  else if (errno_value == EWOULDBLOCK) {
+    *dest = K_ATB_ERROR_GENERIC_OPERATION_WOULD_BLOCK;
     return true;
   }
 #endif

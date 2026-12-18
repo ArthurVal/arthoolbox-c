@@ -85,6 +85,13 @@ static inline void atb_RawError_Set(struct atb_Error *const self,
 /// compile on platforms missing some macros, e.g. MSVC). Use
 /// atb_GenericError_ToErrno()/atb_GenericError_FromErrno() to convert
 /// to/from the platform's errno values.
+///
+/// \warning BREAKING CHANGE (API/ABI): the enumerator values changed and are
+///          no longer errno values. Code that compared/assigned
+///          K_ATB_ERROR_GENERIC_* against errno (or stored/serialized the raw
+///          values) must now go through atb_GenericError_ToErrno() /
+///          atb_GenericError_FromErrno(), and binaries built against the old
+///          header must be recompiled.
 typedef enum {
   K_ATB_ERROR_GENERIC_SUCCESS = 0,                  /* maps to 0 (no error) */
   K_ATB_ERROR_GENERIC_ADDRESS_FAMILY_NOT_SUPPORTED, /* maps to EAFNOSUPPORT */
@@ -201,9 +208,15 @@ bool atb_GenericError_ToErrno(ATB_ERROR_GENERIC code,
  *  \return bool True when \a errno_value is recognized. False when it has no
  *          GENERIC equivalent, with dest left unchanged.
  *
- *  \note When several codes share the same errno value on a platform (e.g.
- *        EAGAIN == EWOULDBLOCK), the first matching non-deprecated code is
- *        returned.
+ *  \note When several errno names share the same value on a platform, the
+ *        code of the more common POSIX name is returned:
+ *        - EAGAIN (== EWOULDBLOCK) -> RESOURCE_UNAVAILABLE_TRY_AGAIN;
+ *        - ENOTSUP (== EOPNOTSUPP) -> NOT_SUPPORTED;
+ *        - EDEADLK (== EDEADLOCK)  -> RESOURCE_DEADLOCK_WOULD_OCCUR;
+ *        - ENODATA -> NO_MESSAGE_AVAILABLE (never the DEPRECATED
+ *          NO_MSG_AVAILABLE).
+ *        Hence ToErrno() followed by FromErrno() does NOT round-trip for
+ *        OPERATION_WOULD_BLOCK / OPERATION_NOT_SUPPORTED on such platforms.
  */
 bool atb_GenericError_FromErrno(int errno_value,
                                 ATB_ERROR_GENERIC *const dest) ATB_PUBLIC;

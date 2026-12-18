@@ -1,5 +1,7 @@
 #include "test_error.hpp"
 
+#include <cerrno>
+
 namespace atb {
 namespace {
 
@@ -67,6 +69,73 @@ TEST(AtbErrorTest, GenericErrnoMapping) {
   code = K_ATB_ERROR_GENERIC_SUCCESS;
   EXPECT_FALSE(atb_GenericError_FromErrno(-1, &code));
   EXPECT_EQ(code, K_ATB_ERROR_GENERIC_SUCCESS);
+}
+
+TEST(AtbErrorTest, GenericErrnoMappingAliases) {
+  int errno_value = -1;
+  ATB_ERROR_GENERIC code = K_ATB_ERROR_GENERIC_SUCCESS;
+
+#if defined(EAGAIN)
+  // EAGAIN always maps to TRY_AGAIN, even where EWOULDBLOCK == EAGAIN
+  ASSERT_TRUE(atb_GenericError_FromErrno(EAGAIN, &code));
+  EXPECT_EQ(code, K_ATB_ERROR_GENERIC_RESOURCE_UNAVAILABLE_TRY_AGAIN);
+
+  ASSERT_TRUE(atb_GenericError_ToErrno(
+      K_ATB_ERROR_GENERIC_RESOURCE_UNAVAILABLE_TRY_AGAIN, &errno_value));
+  EXPECT_EQ(errno_value, EAGAIN);
+#endif
+
+#if defined(EWOULDBLOCK)
+  ASSERT_TRUE(atb_GenericError_ToErrno(K_ATB_ERROR_GENERIC_OPERATION_WOULD_BLOCK,
+                                       &errno_value));
+  EXPECT_EQ(errno_value, EWOULDBLOCK);
+
+  ASSERT_TRUE(atb_GenericError_FromErrno(EWOULDBLOCK, &code));
+#if defined(EAGAIN) && (EWOULDBLOCK == EAGAIN)
+  // Aliased: the more common POSIX name (EAGAIN) wins
+  EXPECT_EQ(code, K_ATB_ERROR_GENERIC_RESOURCE_UNAVAILABLE_TRY_AGAIN);
+#else
+  EXPECT_EQ(code, K_ATB_ERROR_GENERIC_OPERATION_WOULD_BLOCK);
+#endif
+#endif
+
+#if defined(ENOTSUP)
+  ASSERT_TRUE(atb_GenericError_FromErrno(ENOTSUP, &code));
+  EXPECT_EQ(code, K_ATB_ERROR_GENERIC_NOT_SUPPORTED);
+
+  ASSERT_TRUE(
+      atb_GenericError_ToErrno(K_ATB_ERROR_GENERIC_NOT_SUPPORTED, &errno_value));
+  EXPECT_EQ(errno_value, ENOTSUP);
+#endif
+
+#if defined(EOPNOTSUPP)
+  ASSERT_TRUE(atb_GenericError_ToErrno(
+      K_ATB_ERROR_GENERIC_OPERATION_NOT_SUPPORTED, &errno_value));
+  EXPECT_EQ(errno_value, EOPNOTSUPP);
+
+  ASSERT_TRUE(atb_GenericError_FromErrno(EOPNOTSUPP, &code));
+#if defined(ENOTSUP) && (EOPNOTSUPP == ENOTSUP)
+  // Aliased: the more common POSIX name (ENOTSUP) wins
+  EXPECT_EQ(code, K_ATB_ERROR_GENERIC_NOT_SUPPORTED);
+#else
+  EXPECT_EQ(code, K_ATB_ERROR_GENERIC_OPERATION_NOT_SUPPORTED);
+#endif
+#endif
+
+#if defined(EDEADLK)
+  ASSERT_TRUE(atb_GenericError_FromErrno(EDEADLK, &code));
+  EXPECT_EQ(code, K_ATB_ERROR_GENERIC_RESOURCE_DEADLOCK_WOULD_OCCUR);
+#if defined(EDEADLOCK) && (EDEADLOCK == EDEADLK)
+  ASSERT_TRUE(atb_GenericError_FromErrno(EDEADLOCK, &code));
+  EXPECT_EQ(code, K_ATB_ERROR_GENERIC_RESOURCE_DEADLOCK_WOULD_OCCUR);
+#endif
+#endif
+
+#if defined(ENODATA)
+  // Never the DEPRECATED NO_MSG_AVAILABLE
+  ASSERT_TRUE(atb_GenericError_FromErrno(ENODATA, &code));
+  EXPECT_EQ(code, K_ATB_ERROR_GENERIC_NO_MESSAGE_AVAILABLE);
+#endif
 }
 
 TEST(AtbErrorDeathTest, GenericErrnoMapping) {
