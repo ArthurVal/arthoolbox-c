@@ -46,8 +46,8 @@ static bool stamp_ToNs(uint64_t stamp, struct atb_Ratio to_sec,
  * fits in 64 bits, and so does
  * '(remainder * to_sec.num) % to_sec.den * K_ATB_NS.den'.
  *
- * \return True when the computation succeeds. False on overflow, with dest
- *         left unchanged.
+ * \return True when the computation succeeds. False on overflow, with sec
+ *         and nsec left unchanged.
  */
 static bool stamp_ToTimespec(uint64_t stamp, struct atb_Ratio to_sec,
                              uint64_t *const sec, uint64_t *const nsec) {
@@ -56,16 +56,19 @@ static bool stamp_ToTimespec(uint64_t stamp, struct atb_Ratio to_sec,
   assert(nsec != NULL);
 
   bool success = false;
+  uint64_t out_sec = 0;
   uint64_t rem_num = 0;
   uint64_t rem_ns = 0;
 
   const uint64_t quotient = stamp / to_sec.den;
   const uint64_t remainder = stamp % to_sec.den;
 
-  if (atb_Mul_Safely_u64(quotient, to_sec.num, sec) &&
+  /* Computed into locals: sec/nsec are only written on success */
+  if (atb_Mul_Safely_u64(quotient, to_sec.num, &out_sec) &&
       atb_Mul_Safely_u64(remainder, to_sec.num, &rem_num) &&
-      atb_Add_Safely_u64(*sec, rem_num / to_sec.den, sec) &&
+      atb_Add_Safely_u64(out_sec, rem_num / to_sec.den, &out_sec) &&
       atb_Mul_Safely_u64(rem_num % to_sec.den, K_ATB_NS.den, &rem_ns)) {
+    *sec = out_sec;
     *nsec = rem_ns / to_sec.den;
     success = true;
   }
