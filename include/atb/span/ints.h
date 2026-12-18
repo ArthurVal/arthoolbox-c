@@ -8,132 +8,38 @@
 extern "C" {
 #endif
 
-#define _ATB_DECLARE_INT_SPANS(T, NAME, ...) \
+#define ATB_INTERNAL_DECLARE_INT_SPANS(T, NAME, ...) \
   ATB_SPAN_VIEW_DECLARE(ATB_PUBLIC extern, atb_Span_##NAME, atb_View_##NAME, T);
 
-ATB_INTS_X_FOREACH(_ATB_DECLARE_INT_SPANS)
+ATB_INTS_X_FOREACH(ATB_INTERNAL_DECLARE_INT_SPANS)
 
-#undef _ATB_DECLARE_INT_SPANS
+#undef ATB_INTERNAL_DECLARE_INT_SPANS
 
 /**@{*/
 /**
- * \brief Convert a span from one int type to another of different size
+ * \brief Reinterpret an integer span or view as a raw byte span/view (u8).
  *
- * \param[in] other Span of the same int type, but with a different size
+ * \param[in] span, view Valid integer span or view to inspect as raw bytes.
  *
- * \returns atb_[Span|View]_<INT> Corresponding to the converted span
+ * \returns struct atb_[Span|View]_u8 Byte span/view over the same memory range,
+ *          with size equal to `span.size * sizeof(T)`.
+ *
+ * \note Viewing an integer array as `uint8_t` (character type) satisfies
+ *       alignment and C11 strict-aliasing rules; byte order reflects host
+ *       endianness.
+ *
+ * \pre atb_[Span|View]_<INT>_IsValid(span)
+ * \pre span.size <= (SIZE_MAX / sizeof(T))
  */
-ATB_PUBLIC extern struct atb_Span_i8 atb_Span_i8_From_i16(
-    struct atb_Span_i16 other);
-ATB_PUBLIC extern struct atb_Span_i8 atb_Span_i8_From_i32(
-    struct atb_Span_i32 other);
-ATB_PUBLIC extern struct atb_Span_i8 atb_Span_i8_From_i64(
-    struct atb_Span_i64 other);
+#define ATB_INTERNAL_DECLARE_INT_SPAN_AS_BYTES(T, NAME, ...)      \
+  ATB_PUBLIC extern struct atb_Span_u8 atb_Span_##NAME##_AsBytes( \
+      struct atb_Span_##NAME span);                               \
+  ATB_PUBLIC extern struct atb_View_u8 atb_View_##NAME##_AsBytes( \
+      struct atb_View_##NAME view);
 
-ATB_PUBLIC extern struct atb_Span_i16 atb_Span_i16_From_i8(
-    struct atb_Span_i8 other);
-ATB_PUBLIC extern struct atb_Span_i16 atb_Span_i16_From_i32(
-    struct atb_Span_i32 other);
-ATB_PUBLIC extern struct atb_Span_i16 atb_Span_i16_From_i64(
-    struct atb_Span_i64 other);
+ATB_INTS_X_FOREACH(ATB_INTERNAL_DECLARE_INT_SPAN_AS_BYTES)
 
-ATB_PUBLIC extern struct atb_Span_i32 atb_Span_i32_From_i8(
-    struct atb_Span_i8 other);
-ATB_PUBLIC extern struct atb_Span_i32 atb_Span_i32_From_i16(
-    struct atb_Span_i16 other);
-ATB_PUBLIC extern struct atb_Span_i32 atb_Span_i32_From_i64(
-    struct atb_Span_i64 other);
-
-ATB_PUBLIC extern struct atb_Span_i64 atb_Span_i64_From_i8(
-    struct atb_Span_i8 other);
-ATB_PUBLIC extern struct atb_Span_i64 atb_Span_i64_From_i16(
-    struct atb_Span_i16 other);
-ATB_PUBLIC extern struct atb_Span_i64 atb_Span_i64_From_i32(
-    struct atb_Span_i32 other);
-
-ATB_PUBLIC extern struct atb_Span_u8 atb_Span_u8_From_u16(
-    struct atb_Span_u16 other);
-ATB_PUBLIC extern struct atb_Span_u8 atb_Span_u8_From_u32(
-    struct atb_Span_u32 other);
-ATB_PUBLIC extern struct atb_Span_u8 atb_Span_u8_From_u64(
-    struct atb_Span_u64 other);
-
-ATB_PUBLIC extern struct atb_Span_u16 atb_Span_u16_From_u8(
-    struct atb_Span_u8 other);
-ATB_PUBLIC extern struct atb_Span_u16 atb_Span_u16_From_u32(
-    struct atb_Span_u32 other);
-ATB_PUBLIC extern struct atb_Span_u16 atb_Span_u16_From_u64(
-    struct atb_Span_u64 other);
-
-ATB_PUBLIC extern struct atb_Span_u32 atb_Span_u32_From_u8(
-    struct atb_Span_u8 other);
-ATB_PUBLIC extern struct atb_Span_u32 atb_Span_u32_From_u16(
-    struct atb_Span_u16 other);
-ATB_PUBLIC extern struct atb_Span_u32 atb_Span_u32_From_u64(
-    struct atb_Span_u64 other);
-
-ATB_PUBLIC extern struct atb_Span_u64 atb_Span_u64_From_u8(
-    struct atb_Span_u8 other);
-ATB_PUBLIC extern struct atb_Span_u64 atb_Span_u64_From_u16(
-    struct atb_Span_u16 other);
-ATB_PUBLIC extern struct atb_Span_u64 atb_Span_u64_From_u32(
-    struct atb_Span_u32 other);
-
-ATB_PUBLIC extern struct atb_View_i8 atb_View_i8_From_i16(
-    struct atb_View_i16 other);
-ATB_PUBLIC extern struct atb_View_i8 atb_View_i8_From_i32(
-    struct atb_View_i32 other);
-ATB_PUBLIC extern struct atb_View_i8 atb_View_i8_From_i64(
-    struct atb_View_i64 other);
-
-ATB_PUBLIC extern struct atb_View_i16 atb_View_i16_From_i8(
-    struct atb_View_i8 other);
-ATB_PUBLIC extern struct atb_View_i16 atb_View_i16_From_i32(
-    struct atb_View_i32 other);
-ATB_PUBLIC extern struct atb_View_i16 atb_View_i16_From_i64(
-    struct atb_View_i64 other);
-
-ATB_PUBLIC extern struct atb_View_i32 atb_View_i32_From_i8(
-    struct atb_View_i8 other);
-ATB_PUBLIC extern struct atb_View_i32 atb_View_i32_From_i16(
-    struct atb_View_i16 other);
-ATB_PUBLIC extern struct atb_View_i32 atb_View_i32_From_i64(
-    struct atb_View_i64 other);
-
-ATB_PUBLIC extern struct atb_View_i64 atb_View_i64_From_i8(
-    struct atb_View_i8 other);
-ATB_PUBLIC extern struct atb_View_i64 atb_View_i64_From_i16(
-    struct atb_View_i16 other);
-ATB_PUBLIC extern struct atb_View_i64 atb_View_i64_From_i32(
-    struct atb_View_i32 other);
-
-ATB_PUBLIC extern struct atb_View_u8 atb_View_u8_From_u16(
-    struct atb_View_u16 other);
-ATB_PUBLIC extern struct atb_View_u8 atb_View_u8_From_u32(
-    struct atb_View_u32 other);
-ATB_PUBLIC extern struct atb_View_u8 atb_View_u8_From_u64(
-    struct atb_View_u64 other);
-
-ATB_PUBLIC extern struct atb_View_u16 atb_View_u16_From_u8(
-    struct atb_View_u8 other);
-ATB_PUBLIC extern struct atb_View_u16 atb_View_u16_From_u32(
-    struct atb_View_u32 other);
-ATB_PUBLIC extern struct atb_View_u16 atb_View_u16_From_u64(
-    struct atb_View_u64 other);
-
-ATB_PUBLIC extern struct atb_View_u32 atb_View_u32_From_u8(
-    struct atb_View_u8 other);
-ATB_PUBLIC extern struct atb_View_u32 atb_View_u32_From_u16(
-    struct atb_View_u16 other);
-ATB_PUBLIC extern struct atb_View_u32 atb_View_u32_From_u64(
-    struct atb_View_u64 other);
-
-ATB_PUBLIC extern struct atb_View_u64 atb_View_u64_From_u8(
-    struct atb_View_u8 other);
-ATB_PUBLIC extern struct atb_View_u64 atb_View_u64_From_u16(
-    struct atb_View_u16 other);
-ATB_PUBLIC extern struct atb_View_u64 atb_View_u64_From_u32(
-    struct atb_View_u32 other);
+#undef ATB_INTERNAL_DECLARE_INT_SPAN_AS_BYTES
 /**@}*/
 
 #if defined(__cplusplus)
