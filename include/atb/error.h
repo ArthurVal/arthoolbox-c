@@ -28,7 +28,9 @@ static_assert(sizeof(struct atb_Error) == sizeof(uint64_t), "");
 /* Format string helper ****************************************************/
 
 #define K_ATB_FMT_ERROR "{.category=%#.2X, .code=%i}"
-#define ATB_FMT_VA_ARG_ERROR(err) (err).category, (err).code
+/* Cast the category to 'unsigned' so that it matches the %#.2X specifier
+ * (uint8_t would otherwise be promoted to 'int'). */
+#define ATB_FMT_VA_ARG_ERROR(err) (unsigned)(err).category, (err).code
 
 /* Constant ****************************************************************/
 

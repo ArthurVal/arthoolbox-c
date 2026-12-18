@@ -1,8 +1,9 @@
 #pragma once
 
-#include <stdbool.h> /* bool */
-#include <stdint.h>  /* int64_t */
-#include <time.h>    /* timespec */
+#include <inttypes.h> /* PRId64 */
+#include <stdbool.h>  /* bool */
+#include <stdint.h>   /* int64_t */
+#include <time.h>     /* timespec */
 
 #include "atb/compare.h"
 #include "atb/export.h"
@@ -14,10 +15,13 @@ extern "C" {
 
 /* Format string helper ****************************************************/
 
-#define K_ATB_TIMESPEC_FMT_RAW "{.tv_sec=%li, .tv_nsec=%li}"
-#define K_ATB_TIMESPEC_FMT "%li.%.9li"
+/* Use <inttypes.h> PRId64 + (int64_t) casts so that the format matches the
+ * argument types on every platform, regardless of how time_t/long are
+ * defined (e.g. time_t is __int64 on Windows, not long). */
+#define K_ATB_TIMESPEC_FMT_RAW "{.tv_sec=%" PRId64 ", .tv_nsec=%" PRId64 "}"
+#define K_ATB_TIMESPEC_FMT "%" PRId64 ".%.9" PRId64
 
-#define atb_timespec_FMT_VA_ARG(ts) (ts).tv_sec, (ts).tv_nsec
+#define atb_timespec_FMT_VA_ARG(ts) (int64_t)(ts).tv_sec, (int64_t)(ts).tv_nsec
 
 /* Pre-defined time related ratios *******************************************/
 
