@@ -13,6 +13,19 @@ extern "C" {
 /// Underlying integer type used within a atb_Ratio
 typedef uint32_t atb_Ratio_elem_t;
 
+/* The arithmetic in src/atb/ratio.c is hardcoded to the '_u32' variants of
+ * atb/ints.h: fail loudly at compile time if 'atb_Ratio_elem_t' is ever
+ * changed, rather than silently truncating every computation. */
+#if defined(__cplusplus)
+static_assert(sizeof(atb_Ratio_elem_t) == sizeof(uint32_t) &&
+                  (atb_Ratio_elem_t)-1 > 0,
+              "atb_Ratio_elem_t must be uint32_t");
+#else
+_Static_assert(sizeof(atb_Ratio_elem_t) == sizeof(uint32_t) &&
+                   (atb_Ratio_elem_t)-1 > 0,
+               "atb_Ratio_elem_t must be uint32_t");
+#endif
+
 /**
  *  \brief Contains a ratio reprensted by 2 UNSIGNED integers
  *  \note Ratio's can't be NEGATIVE

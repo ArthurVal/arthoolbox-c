@@ -101,11 +101,14 @@ bool atb_Ratio_Apply_u32(struct atb_Ratio ratio, uint32_t value,
 
 bool atb_Ratio_Apply_u16(struct atb_Ratio ratio, uint16_t value,
                          uint16_t *const dest) {
-  bool success = atb_Ratio_Apply_u32(ratio, value, &(ratio.num)) &&
-                 (ratio.num <= UINT16_MAX);
+  assert(dest != NULL);
+
+  uint32_t tmp = 0;
+  const bool success =
+      atb_Ratio_Apply_u32(ratio, value, &tmp) && (tmp <= UINT16_MAX);
 
   if (success) {
-    *dest = (uint16_t)ratio.num;
+    *dest = (uint16_t)tmp;
   }
 
   return success;
@@ -113,11 +116,14 @@ bool atb_Ratio_Apply_u16(struct atb_Ratio ratio, uint16_t value,
 
 bool atb_Ratio_Apply_u8(struct atb_Ratio ratio, uint8_t value,
                         uint8_t *const dest) {
-  bool success = atb_Ratio_Apply_u32(ratio, value, &(ratio.num)) &&
-                 (ratio.num <= UINT8_MAX);
+  assert(dest != NULL);
+
+  uint32_t tmp = 0;
+  const bool success =
+      atb_Ratio_Apply_u32(ratio, value, &tmp) && (tmp <= UINT8_MAX);
 
   if (success) {
-    *dest = (uint8_t)ratio.num;
+    *dest = (uint8_t)tmp;
   }
 
   return success;
