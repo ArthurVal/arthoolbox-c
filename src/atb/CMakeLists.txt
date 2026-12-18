@@ -1,3 +1,6 @@
+# Copyright 2026 arthoolbox-c contributors
+# SPDX-License-Identifier: Apache-2.0
+
 add_library(${PROJECT_NAME}
   ratio.c
   time.c

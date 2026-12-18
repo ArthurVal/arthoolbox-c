@@ -1,8 +1,11 @@
+# Copyright 2026 arthoolbox-c contributors
+# SPDX-License-Identifier: Apache-2.0
+
 cmake_minimum_required(VERSION 3.15)
 
 project(atb
   VERSION 0.0.1
-  DESCRIPTION "C general purpose usefull code lib/snippets"
+  DESCRIPTION "C general purpose useful code lib/snippets"
   LANGUAGES C
 )
 
@@ -31,7 +34,7 @@ include(CMakePrintHelpers)
 # configure_package_config_file() and write_basic_package_version_file()
 include(CMakePackageConfigHelpers)
 
-# Common usefull cmake macros/functions...
+# Common useful cmake macros/functions...
 include(cmake/common.cmake)
 
 if(${PROJECT_PREFIX}_IS_TOP_LEVEL)

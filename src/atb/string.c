@@ -1,3 +1,8 @@
+/*
+ * Copyright 2026 arthoolbox-c contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 #include "atb/string.h"
 
 #include <assert.h>
@@ -326,8 +331,7 @@ bool atb_String_ToInt_u(struct atb_StrView str, int base,
   return String_ParseDigits_u(digits, radix, value, remaining, err);
 }
 
-bool atb_String_ToInt_i(struct atb_StrView str, int base,
-                        intmax_t *const value,
+bool atb_String_ToInt_i(struct atb_StrView str, int base, intmax_t *const value,
                         struct atb_StrView *const remaining,
                         struct atb_Error *const err) {
   assert(atb_StrView_IsValid(str));
@@ -375,8 +379,7 @@ bool atb_String_ToInt_i(struct atb_StrView str, int base,
       atb_GenericError_Set(err, K_ATB_ERROR_GENERIC_VALUE_TOO_LARGE);
       return false;
     }
-    signed_val =
-        (magnitude == max_neg_mag) ? INTMAX_MIN : -(intmax_t)magnitude;
+    signed_val = (magnitude == max_neg_mag) ? INTMAX_MIN : -(intmax_t)magnitude;
   } else {
     if (magnitude > (uintmax_t)INTMAX_MAX) {
       atb_GenericError_Set(err, K_ATB_ERROR_GENERIC_VALUE_TOO_LARGE);

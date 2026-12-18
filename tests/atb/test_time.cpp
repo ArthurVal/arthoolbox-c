@@ -1,3 +1,6 @@
+// Copyright 2026 arthoolbox-c contributors
+// SPDX-License-Identifier: Apache-2.0
+
 #include "test_time.hpp"
 using namespace std::chrono_literals;
 

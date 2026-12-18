@@ -1,3 +1,6 @@
+// Copyright 2026 arthoolbox-c contributors
+// SPDX-License-Identifier: Apache-2.0
+
 #pragma once
 
 #include <chrono>
@@ -28,8 +31,9 @@ auto operator<<(std::ostream &os, timespec ts) -> std::ostream &;
 namespace std {
 
 template <class Rep, class Period>
-constexpr auto operator<<(
-    std::ostream &os, std::chrono::duration<Rep, Period> d) -> std::ostream & {
+constexpr auto operator<<(std::ostream &os,
+                          std::chrono::duration<Rep, Period> d)
+    -> std::ostream & {
   os << d.count();
   if constexpr (std::is_same_v<Period, std::nano>) {
     os << "ns";
