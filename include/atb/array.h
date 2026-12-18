@@ -2,6 +2,7 @@
 
 #include <stdbool.h>
 #include <stddef.h>
+#include <stdint.h> /* intmax_t */
 
 #if defined(__cplusplus)
 extern "C" {
@@ -74,9 +75,18 @@ extern "C" {
  *  \param[in] array Static C array (size known at compile time, do not work on
  *                   raw pointers)
  *  \param[in] idx Index we wish to check for
+ *
+ *  \note `idx` is evaluated twice: it must not bear any side effect.
+ *
+ *  \note The negative check deliberately casts `idx` to intmax_t (the widest
+ *        signed integer type): for an unsigned `idx`, `(idx) < 0` would
+ *        always be false and would trigger -Wtype-limits warnings. Any
+ *        unsigned value too large for intmax_t converts to a negative value
+ *        (or is caught by the size comparison below), so it is correctly
+ *        reported as out of range.
  */
 #define atb_Array_IsOutOfRange(array, idx) \
-  (((idx) < 0) || (atb_Array_Size(array) <= (size_t)(idx)))
+  (((intmax_t)(idx) < 0) || (atb_Array_Size(array) <= (size_t)(idx)))
 
 /**
  *  \return The address of the FIRST element of a static array
