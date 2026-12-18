@@ -150,7 +150,12 @@ ATB_PUBLIC bool atb_String_FromInt_i(intmax_t value, int base,
  *          NOT accept such patterns: they denote magnitudes greater than
  *          INTMAX_MAX and fail with K_ATB_ERROR_GENERIC_VALUE_TOO_LARGE.
  *          Use \c atb_String_ToInt_u to parse them back (bit-casting the
- *          result to intmax_t restores the original negative value). A
+ *          result to intmax_t restores the original negative value). This
+ *          recovery ASSUMES a two's-complement intmax_t: the representation
+ *          is mandated since C23 / C++20 and universal on supported targets,
+ *          but in C the out-of-range unsigned->signed conversion remains
+ *          implementation-defined. Strictly portable code should compare
+ *          against (uintmax_t)original instead, which is well-defined. A
  *          signed FromInt_i/ToInt_i round-trip is therefore only guaranteed
  *          in decimal, where the leading `'-'` is both emitted and parsed.
  *

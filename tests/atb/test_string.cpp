@@ -507,7 +507,13 @@ TEST(AtbStringTest, SignedNonDecimalRoundTrip) {
   EXPECT_TRUE(
       atb_String_ToInt_u(hex_pattern, K_ATB_INT_HEX, &uval, nullptr, &err))
       << err;
+  // Portable checks first: the parsed unsigned value is numerically the
+  // modular (well-defined) signed->unsigned conversion of the original value.
   EXPECT_EQ(uval, std::numeric_limits<uintmax_t>::max());
+  EXPECT_EQ(uval, static_cast<uintmax_t>(intmax_t{-1}));
+  // The unsigned->signed cast below is implementation-defined in C++17 for
+  // out-of-range values; it relies on a two's-complement intmax_t
+  // (well-defined since C++20, universal on all supported targets).
   EXPECT_EQ(static_cast<intmax_t>(uval), -1);
 }
 
