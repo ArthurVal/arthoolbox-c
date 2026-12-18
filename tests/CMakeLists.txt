@@ -19,15 +19,6 @@ set(${PROJECT_PREFIX}_TESTING_GTEST_URL ""
 )
 common_print_variables(${PROJECT_PREFIX}_TESTING_GTEST_URL)
 
-# ${PROJECT_PREFIX}_ENABLE_SANITIZERS #########################################
-# Build the unit-tests with address/undefined-behavior sanitizers (GNU/Clang
-# compilers only). Useful given the library does manual memory management.
-option(${PROJECT_PREFIX}_ENABLE_SANITIZERS
-  "Build the unit-tests with -fsanitize=address,undefined (GNU/Clang only)"
-  OFF
-)
-common_print_variables(${PROJECT_PREFIX}_ENABLE_SANITIZERS)
-
 ###############################################################################
 #                                 TESTING DEPS                                #
 ###############################################################################

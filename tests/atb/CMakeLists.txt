@@ -45,18 +45,4 @@ target_compile_features(${PROJECT_NAME}-test
   PRIVATE cxx_std_17
 )
 
-# Sanitizers (opt-in, see ${PROJECT_PREFIX}_ENABLE_SANITIZERS in
-# tests/CMakeLists.txt). GNU/Clang only; MSVC uses different flags.
-if(${PROJECT_PREFIX}_ENABLE_SANITIZERS)
-  target_compile_options(${PROJECT_NAME}-test
-    PRIVATE
-      $<$<CXX_COMPILER_ID:GNU,Clang,AppleClang>:-fsanitize=address,undefined>
-      $<$<CXX_COMPILER_ID:GNU,Clang,AppleClang>:-fno-omit-frame-pointer>
-  )
-  target_link_options(${PROJECT_NAME}-test
-    PRIVATE
-      $<$<CXX_COMPILER_ID:GNU,Clang,AppleClang>:-fsanitize=address,undefined>
-  )
-endif()
-
 gtest_discover_tests(${PROJECT_NAME}-test)

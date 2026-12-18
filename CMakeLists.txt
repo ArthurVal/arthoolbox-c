@@ -97,6 +97,30 @@ option(${PROJECT_PREFIX}_ENABLE_INSTALL
 )
 common_print_variables(${PROJECT_PREFIX}_ENABLE_INSTALL)
 
+# ENABLE_SANITIZERS ###########################################################
+# Build EVERYTHING in this project (the C library AND the unit-tests) with
+# address/undefined-behavior sanitizers (GNU/Clang compilers only). Useful given
+# the library does manual memory management. Declared here, before
+# add_subdirectory(src), so that the directory-level options below also apply to
+# the library under test (and not only to the test executable).
+option(${PROJECT_PREFIX}_ENABLE_SANITIZERS
+  "Build \"${PROJECT_PREFIX}\" (lib + unit-tests) with -fsanitize=address,undefined (GNU/Clang only)"
+  OFF
+)
+common_print_variables(${PROJECT_PREFIX}_ENABLE_SANITIZERS)
+
+if(${PROJECT_PREFIX}_ENABLE_SANITIZERS)
+  add_compile_options(
+    $<$<COMPILE_LANG_AND_ID:C,GNU,Clang,AppleClang>:-fsanitize=address,undefined>
+    $<$<COMPILE_LANG_AND_ID:C,GNU,Clang,AppleClang>:-fno-omit-frame-pointer>
+    $<$<COMPILE_LANG_AND_ID:CXX,GNU,Clang,AppleClang>:-fsanitize=address,undefined>
+    $<$<COMPILE_LANG_AND_ID:CXX,GNU,Clang,AppleClang>:-fno-omit-frame-pointer>
+  )
+  add_link_options(
+    $<$<C_COMPILER_ID:GNU,Clang,AppleClang>:-fsanitize=address,undefined>
+  )
+endif()
+
 ###############################################################################
 #                                 CONFIG FILES                                #
 ###############################################################################
