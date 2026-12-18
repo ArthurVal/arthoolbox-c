@@ -20,7 +20,7 @@
 
 #else // defined _WIN32 || defined __CYGWIN__
 
-#  if __GNUC__ >= 4
+#  if defined(__GNUC__) && (__GNUC__ >= 4)
 #    define @PROJECT_PREFIX@_EXPORT __attribute__((visibility("default")))
 #    define @PROJECT_PREFIX@_IMPORT __attribute__((visibility("default")))
 #    define @PROJECT_PREFIX@_LOCAL __attribute__((visibility("hidden")))
