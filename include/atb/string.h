@@ -45,7 +45,9 @@ typedef enum {
  * \note A leading `'+'` or `'-'` is validated (must be followed by a digit).
  *       The sign is NOT preserved in \a remaining (a contiguous view cannot
  *       keep the sign while removing a base prefix located between the sign
- *       and the digits); inspect the first character of \a str to recover it.
+ *       and the digits); inspect the first character of \a str to recover it,
+ *       or use atb_String_ToInt_i() (with K_ATB_INT_AUTO) to parse a signed
+ *       value directly.
  *
  * \param[in] str Input string view to inspect.
  * \param[out] base Deduced integer base.
