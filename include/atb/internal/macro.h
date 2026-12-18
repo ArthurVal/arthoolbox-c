@@ -148,7 +148,12 @@
  * C23 'typeof' is used when available; older compilers fall back to the
  * GNU '__typeof__' alternate keyword, which GCC and Clang accept even in
  * strict '-std=c11'/'-std=c++17' mode (it is in the implementation
- * namespace, so '-pedantic-errors' does not diagnose it). */
+ * namespace, so '-pedantic-errors' does not diagnose it).
+ *
+ * LIMITATION: pre-C23 this still relies on the GNU/Clang '__typeof__'
+ * extension; it is NOT available on compilers lacking it (e.g. MSVC in
+ * C11/C17 or C++17 mode). Consequently atb_List_ForEachEntry (the only user)
+ * cannot be used there. */
 #if defined(__STDC_VERSION__) && __STDC_VERSION__ >= 202311L
 #  define ATB_INTERNAL_TYPEOF(x) typeof(x)
 #else

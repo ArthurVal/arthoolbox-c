@@ -44,9 +44,21 @@ static inline bool atb_Bits_HasAny(uint64_t value, uint64_t mask) {
  *
  *  \note The operation is computed in 'uint64_t' (so that narrow masks do
  *        not clobber the upper bits of wider values) and the result is
- *        implicitly converted back to the type of \a value on assignment,
- *        which truncates it exactly like an explicit cast would.  This
- *        avoids the GNU '__typeof__' extension.
+ *        implicitly converted back to the type of \a value on assignment.
+ *        This avoids the GNU '__typeof__' extension.
+ *
+ *  \note These macros (ATB_BITS_Set/Clear/Toggle) are intended for UNSIGNED
+ *        integer \a value types (of at most 64 bits):
+ *        - For unsigned types, the conversion back is well-defined (reduced
+ *          modulo 2^N), so only the bits of \a value are affected, whatever
+ *          its width.
+ *        - For signed types, converting a result that does not fit back into
+ *          the type of \a value is implementation-defined (C11 6.3.1.3p3),
+ *          just as it would be with an explicit '(__typeof__(value))'
+ *          cast.
+ *        - Since the conversion is now implicit, '-Wconversion' (GCC) /
+ *          '-Wimplicit-int-conversion' (Clang) may warn when \a value is
+ *          narrower than 64 bits.
  */
 #define ATB_BITS_Set(value, mask)                     \
   do {                                                \
@@ -55,6 +67,7 @@ static inline bool atb_Bits_HasAny(uint64_t value, uint64_t mask) {
 
 /**
  *  \brief Clear (set to 0) all bits present in \a mask inside \a value.
+ *  \note Same requirements as ATB_BITS_Set (unsigned \a value types).
  */
 #define ATB_BITS_Clear(value, mask)                    \
   do {                                                 \
@@ -63,6 +76,7 @@ static inline bool atb_Bits_HasAny(uint64_t value, uint64_t mask) {
 
 /**
  *  \brief Toggle (XOR) all bits present in \a mask inside \a value.
+ *  \note Same requirements as ATB_BITS_Set (unsigned \a value types).
  */
 #define ATB_BITS_Toggle(value, mask)                  \
   do {                                                \

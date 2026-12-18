@@ -284,6 +284,9 @@ static inline void atb_List_Pop(struct atb_List *const node);
  *        strict '-std=c11'/'-std=c++17' mode).  Recovering the type without
  *        any 'typeof' is not possible in C11/C++17 without changing this
  *        macro's signature.
+ *
+ *  \warning Pre-C23, this macro therefore requires '__typeof__' (GCC/Clang):
+ *           it is NOT available on MSVC in C11/C17 or C++17 mode.
  */
 #define atb_List_ForEachEntry(entry_it, member, list_head)                    \
   for ((entry_it) = atb_List_Entry((list_head)->next,                         \
