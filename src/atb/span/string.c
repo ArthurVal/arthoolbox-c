@@ -1,6 +1,9 @@
 #include "atb/span/string.h"
 
-ATB_SPAN_VIEW_DEFINE(, atb_StrSpan, atb_StrView, char);
+#define Char_CmpUnsigned(a, b) \
+  ATB_CMP_PRIM((unsigned char)(a), (unsigned char)(b))
+ATB_SPAN_VIEW_DEFINE_EXT(, atb_StrSpan, atb_StrView, char, Char_CmpUnsigned);
+#undef Char_CmpUnsigned
 
 struct atb_StrSpan atb_StrSpan_From_NullTerminated(char *other) {
   assert(other != NULL);

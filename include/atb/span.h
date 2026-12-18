@@ -16,8 +16,8 @@ extern "C" {
 /// Format string use to introspect any span content
 #define K_ATB_FMT_ANYSPAN_RAW "{.data=%p, .size=%zu}"
 
-/// Format string argument. Must be used in conjunction of K_ATB_FMT_SPAN_RAW
-#define ATB_FMT_VA_ARG_ANYSPAN_RAW(span) (span).data, (span).size
+/// Format string arguments. Must be used with K_ATB_FMT_ANYSPAN_RAW
+#define ATB_FMT_VA_ARG_ANYSPAN_RAW(span) (void const *)(span).data, (span).size
 
 /// An invalid span (static initializer)
 #define K_ATB_ANYSPAN_INVALID {.data = NULL, .size = 0}
@@ -25,19 +25,21 @@ extern "C" {
 /// Initialize ANY span from a STATIC array (static initializer)
 #define atb_AnySpan_From_Array(arr) \
   {                                 \
-      .data = arr,                  \
+      .data = (arr),                \
       .size = atb_Array_Size(arr),  \
   }
 
-/// Pointer to the begin of the span
-#define atb_AnySpan_Begin(span) (span).data
+/// Pointer to the first element of the span
+#define atb_AnySpan_Begin(span) ((span).data)
 
-/// Pointer one past the last element of the span (canno't be dereferenced)
+/// Pointer one past the last element of the span (cannot be dereferenced)
 #define atb_AnySpan_End(span) (atb_AnySpan_Begin(span) + (span).size)
 
-/// Helper macro to iterator over a span using \a elem ptr
-#define atb_AnySpan_ForEach(elem, span) \
-  for (elem = atb_AnySpan_Begin(span); elem != atb_AnySpan_End(span); ++elem)
+/// Helper macro to iterate over a span using \a elem ptr \warning \a span is
+/// evaluated on each iteration; avoid expressions with side effects
+#define atb_AnySpan_ForEach(elem, span)                                   \
+  for ((elem) = atb_AnySpan_Begin(span); (elem) != atb_AnySpan_End(span); \
+       ++(elem))
 
 typedef enum {
   K_ATB_SPAN_SHRINK_FRONT, /*!< Truncate the BEGIN of the span */
@@ -105,6 +107,8 @@ typedef struct atb_View_Copy_Opt {
 /// needs to be defined beforehands), representing a contiguous, NON-OWNING,
 /// range of values of type \a T. All functions are defined using \a SPECIFIER
 /// as specifiers.
+/// In order to compare 2 spans, user must provide a custom element comparator
+/// \a ELEM_CMP(a, b) returning a three-way int / atb_Cmp_t (<0, 0, >0)
 ///
 /// Functions defined are the following:
 /// - `_From(ptr, size) -> SPAN`: Create a span from the given ptr/size;
@@ -124,7 +128,7 @@ typedef struct atb_View_Copy_Opt {
 /// - `_Compare(span, span) -> int`: Three-way comparison (lexicographically) of
 ///   2 spans;
 /// - `_[Eq, Ne, Lt, Gt, Le, Ge](span, span) -> bool`: Compare 2 spans;
-#define ATB_SPAN_DEFINE(SPECIFIER, NAME, T)                                  \
+#define ATB_SPAN_DEFINE_EXT(SPECIFIER, NAME, T, ELEM_CMP)                    \
   SPECIFIER struct NAME NAME##_From(T *other, size_t size) {                 \
     struct NAME s;                                                           \
     s.data = other;                                                          \
@@ -145,18 +149,18 @@ typedef struct atb_View_Copy_Opt {
     assert(NAME##_IsValid(lhs));                                             \
     assert(NAME##_IsValid(rhs));                                             \
                                                                              \
-    struct NAME const *hi = NULL;                                            \
-    struct NAME const *lo = NULL;                                            \
-                                                                             \
-    if (lhs.data >= rhs.data) {                                              \
-      hi = &lhs;                                                             \
-      lo = &rhs;                                                             \
-    } else {                                                                 \
-      hi = &rhs;                                                             \
-      lo = &lhs;                                                             \
+    if ((lhs.size == 0u) || (rhs.size == 0u)) {                              \
+      return false;                                                          \
     }                                                                        \
                                                                              \
-    return atb_AnySpan_End(*lo) > atb_AnySpan_Begin(*hi);                    \
+    uintptr_t const lhs_begin =                                              \
+        (uintptr_t)(void const *)atb_AnySpan_Begin(lhs);                     \
+    uintptr_t const lhs_end = (uintptr_t)(void const *)atb_AnySpan_End(lhs); \
+    uintptr_t const rhs_begin =                                              \
+        (uintptr_t)(void const *)atb_AnySpan_Begin(rhs);                     \
+    uintptr_t const rhs_end = (uintptr_t)(void const *)atb_AnySpan_End(rhs); \
+                                                                             \
+    return (lhs_begin < rhs_end) && (rhs_begin < lhs_end);                   \
   }                                                                          \
                                                                              \
   SPECIFIER struct NAME NAME##_First(struct NAME span, size_t n) {           \
@@ -203,16 +207,22 @@ typedef struct atb_View_Copy_Opt {
     assert(NAME##_IsValid(lhs));                                             \
     assert(NAME##_IsValid(rhs));                                             \
                                                                              \
-    if (lhs.size > rhs.size) {                                               \
-      return K_ATB_CMP_GREATER;                                              \
-    } else if (lhs.size < rhs.size) {                                        \
-      return K_ATB_CMP_LESS;                                                 \
-    } else {                                                                 \
-      return (atb_Cmp_t)(memcmp(lhs.data, rhs.data, NAME##_SizeBytes(lhs))); \
+    size_t const min_size = (lhs.size < rhs.size) ? lhs.size : rhs.size;     \
+    for (size_t i = 0u; i < min_size; ++i) {                                 \
+      atb_Cmp_t const cmp =                                                  \
+          atb_Cmp_FromInt((int)ELEM_CMP(lhs.data[i], rhs.data[i]));          \
+      if (cmp != K_ATB_CMP_EQUAL) {                                          \
+        return cmp;                                                          \
+      }                                                                      \
     }                                                                        \
+    return ATB_CMP_PRIM(lhs.size, rhs.size);                                 \
   }                                                                          \
                                                                              \
   ATB_CMP_DEFINE_ALL_FROM_COMPARE(SPECIFIER, NAME##_, struct NAME)
+
+/// Define all span functions for scalar types using ATB_CMP_PRIM as comparator
+#define ATB_SPAN_DEFINE(SPECIFIER, NAME, T) \
+  ATB_SPAN_DEFINE_EXT(SPECIFIER, NAME, T, ATB_CMP_PRIM)
 
 /// Declare a PAIR of struct corresponding to a span (modifiable) and a view
 /// (constant) (respectively named \a SPAN and \a VIEW), representing a
@@ -291,18 +301,19 @@ typedef struct atb_View_Copy_Opt {
 /// - `_Copy(view, dest, opt, remaining) -> bool`: Copy elements of view
 ///   into dest. If succeeded (returned true), remaining is set to the remaining
 ///   space inside the destination span;
-#define ATB_SPAN_VIEW_DEFINE(SPECIFIER, SPAN, VIEW, T)                    \
-  ATB_SPAN_DEFINE(SPECIFIER, SPAN, T);                                    \
+#define ATB_SPAN_VIEW_DEFINE_EXT(SPECIFIER, SPAN, VIEW, T, ELEM_CMP)      \
+  ATB_SPAN_DEFINE_EXT(SPECIFIER, SPAN, T, ELEM_CMP);                      \
                                                                           \
   SPECIFIER void SPAN##_Fill(struct SPAN span, T const *const v) {        \
     assert(SPAN##_IsValid(span));                                         \
     assert(v != NULL);                                                    \
                                                                           \
+    T const copy = *v;                                                    \
     T *elem = NULL;                                                       \
-    atb_AnySpan_ForEach(elem, span) { memcpy(elem, v, sizeof(T)); }       \
+    atb_AnySpan_ForEach(elem, span) { *elem = copy; }                     \
   }                                                                       \
                                                                           \
-  ATB_SPAN_DEFINE(SPECIFIER, VIEW, const T);                              \
+  ATB_SPAN_DEFINE_EXT(SPECIFIER, VIEW, const T, ELEM_CMP);                \
                                                                           \
   SPECIFIER struct VIEW VIEW##_From_Span(struct SPAN span) {              \
     struct VIEW v;                                                        \
@@ -324,11 +335,13 @@ typedef struct atb_View_Copy_Opt {
       return false;                                                       \
     }                                                                     \
                                                                           \
-    if (opt.overlap) {                                                    \
-      memmove(dest.data, view.data, VIEW##_SizeBytes(view));              \
-    } else {                                                              \
-      assert(!VIEW##_IsOverlapping(view, VIEW##_From_Span(dest)));        \
-      memcpy(dest.data, view.data, VIEW##_SizeBytes(view));               \
+    if (view.size > 0u) {                                                 \
+      if (opt.overlap) {                                                  \
+        memmove(dest.data, view.data, VIEW##_SizeBytes(view));            \
+      } else {                                                            \
+        assert(!VIEW##_IsOverlapping(view, VIEW##_From_Span(dest)));      \
+        memcpy(dest.data, view.data, VIEW##_SizeBytes(view));             \
+      }                                                                   \
     }                                                                     \
                                                                           \
     *remaining = SPAN##_Shrink(dest, view.size, K_ATB_SPAN_SHRINK_FRONT); \
@@ -336,6 +349,9 @@ typedef struct atb_View_Copy_Opt {
   }                                                                       \
                                                                           \
   static_assert(true, "SEMI-COLON NEEDED HERE")
+
+#define ATB_SPAN_VIEW_DEFINE(SPECIFIER, SPAN, VIEW, T) \
+  ATB_SPAN_VIEW_DEFINE_EXT(SPECIFIER, SPAN, VIEW, T, ATB_CMP_PRIM)
 
 #if defined(__cplusplus)
 }

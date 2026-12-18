@@ -4,8 +4,10 @@
 #include <cstdint>
 #include <numeric>
 
-auto operator<<(std::ostream &os,
-                const atb_View_Copy_Opt_t &opt) -> std::ostream & {
+#include "test_compare.hpp"
+
+auto operator<<(std::ostream &os, const atb_View_Copy_Opt_t &opt)
+    -> std::ostream & {
   os << '{';
   os << ".truncate=" << (opt.truncate ? 'Y' : 'N') << ", ";
   os << ".overlap=" << (opt.overlap ? 'Y' : 'N') << ", ";
@@ -14,7 +16,6 @@ auto operator<<(std::ostream &os,
 }
 
 namespace atb {
-
 namespace {
 
 ATB_SPAN_VIEW_DECLARE(, Span_u32, View_u32, std::uint32_t);
@@ -40,8 +41,22 @@ std::ostream &operator<<(std::ostream &os, Span_u32 span) {
 }
 
 DefineFieldsMatchFor(Span_u32, 2, data, size);
-
 DefineFieldsMatchFor(View_u32, 2, data, size);
+
+// Custom non-scalar struct to exercise ATB_SPAN_VIEW_DEFINE_EXT
+struct Point {
+  int x;
+  int y;
+};
+
+static inline atb_Cmp_t Point_Compare(Point lhs, Point rhs) {
+  atb_Cmp_t const cx = ATB_CMP_PRIM(lhs.x, rhs.x);
+  return (cx != K_ATB_CMP_EQUAL) ? cx : ATB_CMP_PRIM(lhs.y, rhs.y);
+}
+
+ATB_SPAN_VIEW_DECLARE(static inline, Span_Point, View_Point, Point);
+ATB_SPAN_VIEW_DEFINE_EXT(static inline, Span_Point, View_Point, Point,
+                         Point_Compare);
 
 struct AtbSpanTest : testing::Test {
   static inline std::uint32_t m_arr[] = {0, 1, 2, 3, 4, 5, 6};
@@ -50,6 +65,10 @@ struct AtbSpanTest : testing::Test {
 using AtbSpanDeathTest = AtbSpanTest;
 using AtbViewTest = AtbSpanTest;
 using AtbViewDeathTest = AtbSpanTest;
+
+/*****************************************************************************/
+/*                                   SPAN                                    */
+/*****************************************************************************/
 
 TEST_F(AtbSpanTest, From) {
   auto span = Span_u32_From(nullptr, 2);
@@ -77,6 +96,11 @@ TEST_F(AtbSpanDeathTest, SizeBytes) {
   EXPECT_DEBUG_DEATH(Span_u32_SizeBytes(K_ATB_ANYSPAN_INVALID), "IsValid");
 }
 
+TEST_F(AtbSpanTest, SizeBytes) {
+  Span_u32 span = atb_AnySpan_From_Array(m_arr);
+  EXPECT_EQ(Span_u32_SizeBytes(span), sizeof(m_arr));
+}
+
 TEST_F(AtbSpanDeathTest, IsOverlapping) {
   Span_u32 valid_span = atb_AnySpan_From_Array(m_arr);
   EXPECT_DEBUG_DEATH(Span_u32_IsOverlapping(K_ATB_ANYSPAN_INVALID, valid_span),
@@ -93,12 +117,15 @@ TEST_F(AtbSpanTest, IsOverlapping) {
   auto left = Span_u32_First(all, 3);
   auto right = Span_u32_Last(all, 3);
   auto middle = Span_u32_Slice(all, 2, 3);
+  auto adjacent_right = Span_u32_Last(all, 4); // [3, 4, 5, 6], touches `left`
+  auto empty_inside = Span_u32_Slice(all, 2, 0);
 
   // [0, 1, 2, 3, 4, 5, 6]
   //  <----------------->  all
   //  <----->              left
   //        <----->        middle
-  //              <-----> right
+  //              <----->  right
+  //           <-------->  adjacent_right
 
   EXPECT_PRED2(Span_u32_IsOverlapping, all, all);
   EXPECT_PRED2(Span_u32_IsOverlapping, left, all);
@@ -111,11 +138,19 @@ TEST_F(AtbSpanTest, IsOverlapping) {
   EXPECT_PRED2(Span_u32_IsOverlapping, left, middle);
   EXPECT_PRED2(Span_u32_IsOverlapping, middle, right);
   EXPECT_NPRED2(Span_u32_IsOverlapping, left, right);
-}
 
-TEST_F(AtbSpanTest, SizeBytes) {
-  Span_u32 span = atb_AnySpan_From_Array(m_arr);
-  EXPECT_EQ(Span_u32_SizeBytes(span), sizeof(m_arr));
+  // Adjacent slices (End(left) == Begin(adjacent_right)) do not overlap
+  EXPECT_NPRED2(Span_u32_IsOverlapping, left, adjacent_right);
+  EXPECT_NPRED2(Span_u32_IsOverlapping, adjacent_right, left);
+
+  // Empty slices (0 bytes) never overlap, even when pointing inside `all`
+  EXPECT_NPRED2(Span_u32_IsOverlapping, all, empty_inside);
+  EXPECT_NPRED2(Span_u32_IsOverlapping, empty_inside, all);
+
+  // Distinct arrays never overlap
+  std::uint32_t separate[] = {0, 1, 2};
+  Span_u32 other = atb_AnySpan_From_Array(separate);
+  EXPECT_NPRED2(Span_u32_IsOverlapping, all, other);
 }
 
 TEST_F(AtbSpanDeathTest, First) {
@@ -242,20 +277,13 @@ TEST_F(AtbSpanDeathTest, Compare) {
 }
 
 TEST_F(AtbSpanTest, Compare) {
-  using testing::Eq;
-  using testing::Ge;
-  using testing::Gt;
-  using testing::Le;
-  using testing::Lt;
-  using testing::Ne;
-
   const Span_u32 initial = atb_AnySpan_From_Array(m_arr);
 
   auto lhs = initial;
   auto rhs = initial;
 
   // Same span
-  EXPECT_THAT(Span_u32_Compare(lhs, rhs), Eq(0));
+  EXPECT_EQ(Span_u32_Compare(lhs, rhs), K_ATB_CMP_EQUAL);
   EXPECT_PRED2(Span_u32_Eq, lhs, rhs);
   EXPECT_NPRED2(Span_u32_Ne, lhs, rhs);
   EXPECT_NPRED2(Span_u32_Lt, lhs, rhs);
@@ -263,7 +291,7 @@ TEST_F(AtbSpanTest, Compare) {
   EXPECT_PRED2(Span_u32_Le, lhs, rhs);
   EXPECT_PRED2(Span_u32_Ge, lhs, rhs);
 
-  EXPECT_THAT(Span_u32_Compare(rhs, lhs), Eq(0));
+  EXPECT_EQ(Span_u32_Compare(rhs, lhs), K_ATB_CMP_EQUAL);
   EXPECT_PRED2(Span_u32_Eq, rhs, lhs);
   EXPECT_NPRED2(Span_u32_Ne, rhs, lhs);
   EXPECT_NPRED2(Span_u32_Lt, rhs, lhs);
@@ -271,26 +299,29 @@ TEST_F(AtbSpanTest, Compare) {
   EXPECT_PRED2(Span_u32_Le, rhs, lhs);
   EXPECT_PRED2(Span_u32_Ge, rhs, lhs);
 
-  // Different size
+  // Different size, differing first element (lexicographical):
+  // lhs = {0, 1, 2, 3, 4, 5, 6} < rhs = {1, 2, 3, 4, 5, 6}
   rhs = Span_u32_Shrink(lhs, 1, K_ATB_SPAN_SHRINK_FRONT);
-  EXPECT_THAT(Span_u32_Compare(lhs, rhs), Gt(0));
+  EXPECT_EQ(Span_u32_Compare(lhs, rhs), K_ATB_CMP_LESS);
   EXPECT_NPRED2(Span_u32_Eq, lhs, rhs);
   EXPECT_PRED2(Span_u32_Ne, lhs, rhs);
-  EXPECT_NPRED2(Span_u32_Lt, lhs, rhs);
-  EXPECT_PRED2(Span_u32_Gt, lhs, rhs);
-  EXPECT_NPRED2(Span_u32_Le, lhs, rhs);
-  EXPECT_PRED2(Span_u32_Ge, lhs, rhs);
+  EXPECT_PRED2(Span_u32_Lt, lhs, rhs);
+  EXPECT_NPRED2(Span_u32_Gt, lhs, rhs);
+  EXPECT_PRED2(Span_u32_Le, lhs, rhs);
+  EXPECT_NPRED2(Span_u32_Ge, lhs, rhs);
 
-  EXPECT_THAT(Span_u32_Compare(rhs, lhs), Lt(0));
+  EXPECT_EQ(Span_u32_Compare(rhs, lhs), K_ATB_CMP_GREATER);
   EXPECT_NPRED2(Span_u32_Eq, rhs, lhs);
   EXPECT_PRED2(Span_u32_Ne, rhs, lhs);
-  EXPECT_PRED2(Span_u32_Lt, rhs, lhs);
-  EXPECT_NPRED2(Span_u32_Gt, rhs, lhs);
-  EXPECT_PRED2(Span_u32_Le, rhs, lhs);
-  EXPECT_NPRED2(Span_u32_Ge, rhs, lhs);
+  EXPECT_NPRED2(Span_u32_Lt, rhs, lhs);
+  EXPECT_PRED2(Span_u32_Gt, rhs, lhs);
+  EXPECT_NPRED2(Span_u32_Le, rhs, lhs);
+  EXPECT_PRED2(Span_u32_Ge, rhs, lhs);
 
+  // Different size, matching prefix:
+  // lhs = {0, 1, 2, 3, 4, 5, 6} > rhs = {0, 1, 2, 3, 4, 5}
   rhs = Span_u32_Shrink(lhs, 1, K_ATB_SPAN_SHRINK_BACK);
-  EXPECT_THAT(Span_u32_Compare(lhs, rhs), Gt(0));
+  EXPECT_EQ(Span_u32_Compare(lhs, rhs), K_ATB_CMP_GREATER);
   EXPECT_NPRED2(Span_u32_Eq, lhs, rhs);
   EXPECT_PRED2(Span_u32_Ne, lhs, rhs);
   EXPECT_NPRED2(Span_u32_Lt, lhs, rhs);
@@ -298,7 +329,7 @@ TEST_F(AtbSpanTest, Compare) {
   EXPECT_NPRED2(Span_u32_Le, lhs, rhs);
   EXPECT_PRED2(Span_u32_Ge, lhs, rhs);
 
-  EXPECT_THAT(Span_u32_Compare(rhs, lhs), Lt(0));
+  EXPECT_EQ(Span_u32_Compare(rhs, lhs), K_ATB_CMP_LESS);
   EXPECT_NPRED2(Span_u32_Eq, rhs, lhs);
   EXPECT_PRED2(Span_u32_Ne, rhs, lhs);
   EXPECT_PRED2(Span_u32_Lt, rhs, lhs);
@@ -306,11 +337,11 @@ TEST_F(AtbSpanTest, Compare) {
   EXPECT_PRED2(Span_u32_Le, rhs, lhs);
   EXPECT_NPRED2(Span_u32_Ge, rhs, lhs);
 
-  // Same size
-  lhs = Span_u32_Slice(initial, 1, 2); // 1, 2
-  rhs = Span_u32_Slice(initial, 0, 2); // 0, 1
+  // Same size: {1, 2} > {0, 1}
+  lhs = Span_u32_Slice(initial, 1, 2);
+  rhs = Span_u32_Slice(initial, 0, 2);
 
-  EXPECT_THAT(Span_u32_Compare(lhs, rhs), Gt(0));
+  EXPECT_EQ(Span_u32_Compare(lhs, rhs), K_ATB_CMP_GREATER);
   EXPECT_NPRED2(Span_u32_Eq, lhs, rhs);
   EXPECT_PRED2(Span_u32_Ne, lhs, rhs);
   EXPECT_NPRED2(Span_u32_Lt, lhs, rhs);
@@ -318,7 +349,7 @@ TEST_F(AtbSpanTest, Compare) {
   EXPECT_NPRED2(Span_u32_Le, lhs, rhs);
   EXPECT_PRED2(Span_u32_Ge, lhs, rhs);
 
-  EXPECT_THAT(Span_u32_Compare(rhs, lhs), Lt(0));
+  EXPECT_EQ(Span_u32_Compare(rhs, lhs), K_ATB_CMP_LESS);
   EXPECT_NPRED2(Span_u32_Eq, rhs, lhs);
   EXPECT_PRED2(Span_u32_Ne, rhs, lhs);
   EXPECT_PRED2(Span_u32_Lt, rhs, lhs);
@@ -326,11 +357,11 @@ TEST_F(AtbSpanTest, Compare) {
   EXPECT_PRED2(Span_u32_Le, rhs, lhs);
   EXPECT_NPRED2(Span_u32_Ge, rhs, lhs);
 
+  // Same value, different array
   std::uint32_t other[] = {1, 2};
   rhs = atb_AnySpan_From_Array(other);
 
-  // Same value, different array
-  EXPECT_THAT(Span_u32_Compare(lhs, rhs), Eq(0));
+  EXPECT_EQ(Span_u32_Compare(lhs, rhs), K_ATB_CMP_EQUAL);
   EXPECT_PRED2(Span_u32_Eq, lhs, rhs);
   EXPECT_NPRED2(Span_u32_Ne, lhs, rhs);
   EXPECT_NPRED2(Span_u32_Lt, lhs, rhs);
@@ -338,13 +369,37 @@ TEST_F(AtbSpanTest, Compare) {
   EXPECT_PRED2(Span_u32_Le, lhs, rhs);
   EXPECT_PRED2(Span_u32_Ge, lhs, rhs);
 
-  EXPECT_THAT(Span_u32_Compare(rhs, lhs), Eq(0));
+  EXPECT_EQ(Span_u32_Compare(rhs, lhs), K_ATB_CMP_EQUAL);
   EXPECT_PRED2(Span_u32_Eq, rhs, lhs);
   EXPECT_NPRED2(Span_u32_Ne, rhs, lhs);
   EXPECT_NPRED2(Span_u32_Lt, rhs, lhs);
   EXPECT_NPRED2(Span_u32_Gt, rhs, lhs);
   EXPECT_PRED2(Span_u32_Le, rhs, lhs);
   EXPECT_PRED2(Span_u32_Ge, rhs, lhs);
+
+  // Multi-byte endianness & exact (-1, 0, 1) normalization check:
+  // 256 (0x00000100) > 1 (0x00000001) even on little-endian CPUs
+  std::uint32_t a_endian[] = {256};
+  std::uint32_t b_endian[] = {1};
+  EXPECT_EQ(Span_u32_Compare(atb_AnySpan_From_Array(a_endian),
+                             atb_AnySpan_From_Array(b_endian)),
+            K_ATB_CMP_GREATER);
+  EXPECT_EQ(Span_u32_Compare(atb_AnySpan_From_Array(b_endian),
+                             atb_AnySpan_From_Array(a_endian)),
+            K_ATB_CMP_LESS);
+
+  // Shorter span with larger first element > longer span ({2} > {1, 9, 9})
+  std::uint32_t short_big[] = {2};
+  std::uint32_t long_small[] = {1, 9, 9};
+  EXPECT_EQ(Span_u32_Compare(atb_AnySpan_From_Array(short_big),
+                             atb_AnySpan_From_Array(long_small)),
+            K_ATB_CMP_GREATER);
+
+  // Empty spans
+  auto empty_a = Span_u32_First(initial, 0);
+  auto empty_b = Span_u32_Last(initial, 0);
+  EXPECT_EQ(Span_u32_Compare(empty_a, empty_b), K_ATB_CMP_EQUAL);
+  EXPECT_EQ(Span_u32_Compare(empty_a, initial), K_ATB_CMP_LESS);
 }
 
 TEST_F(AtbSpanDeathTest, Fill) {
@@ -357,6 +412,7 @@ TEST_F(AtbSpanDeathTest, Fill) {
 
 TEST_F(AtbSpanTest, Fill) {
   using testing::Each;
+  using testing::ElementsAre;
   using testing::Eq;
   using testing::Ne;
 
@@ -366,7 +422,21 @@ TEST_F(AtbSpanTest, Fill) {
   EXPECT_THAT(arr, Each(Ne(value)));
   Span_u32_Fill(atb_AnySpan_From_Array(arr), &value);
   EXPECT_THAT(arr, Each(Eq(value)));
+
+  // Self-aliasing fill (v points to an element inside the target span)
+  std::uint32_t self_arr[] = {10, 20, 30, 40};
+  Span_u32_Fill(atb_AnySpan_From_Array(self_arr), &self_arr[2]);
+  EXPECT_THAT(self_arr, Each(Eq(30u)));
+
+  // Empty span fill leaves underlying buffer untouched
+  std::uint32_t untouched[] = {7, 8, 9};
+  Span_u32_Fill(Span_u32_First(atb_AnySpan_From_Array(untouched), 0), &value);
+  EXPECT_THAT(untouched, ElementsAre(7u, 8u, 9u));
 }
+
+/*****************************************************************************/
+/*                                   VIEW                                    */
+/*****************************************************************************/
 
 TEST_F(AtbViewTest, From) {
   auto view = View_u32_From(nullptr, 2);
@@ -388,6 +458,11 @@ TEST_F(AtbViewDeathTest, SizeBytes) {
   EXPECT_DEBUG_DEATH(View_u32_SizeBytes(K_ATB_ANYSPAN_INVALID), "IsValid");
 }
 
+TEST_F(AtbViewTest, SizeBytes) {
+  View_u32 view = atb_AnySpan_From_Array(m_arr);
+  EXPECT_EQ(View_u32_SizeBytes(view), sizeof(m_arr));
+}
+
 TEST_F(AtbViewDeathTest, IsOverlapping) {
   View_u32 valid_view = atb_AnySpan_From_Array(m_arr);
   EXPECT_DEBUG_DEATH(View_u32_IsOverlapping(K_ATB_ANYSPAN_INVALID, valid_view),
@@ -404,12 +479,8 @@ TEST_F(AtbViewTest, IsOverlapping) {
   auto left = View_u32_First(all, 3);
   auto right = View_u32_Last(all, 3);
   auto middle = View_u32_Slice(all, 2, 3);
-
-  // [0, 1, 2, 3, 4, 5, 6]
-  //  <----------------->  all
-  //  <----->              left
-  //        <----->        middle
-  //              <-----> right
+  auto adjacent_right = View_u32_Last(all, 4);
+  auto empty_inside = View_u32_Slice(all, 2, 0);
 
   EXPECT_PRED2(View_u32_IsOverlapping, all, all);
   EXPECT_PRED2(View_u32_IsOverlapping, left, all);
@@ -422,11 +493,10 @@ TEST_F(AtbViewTest, IsOverlapping) {
   EXPECT_PRED2(View_u32_IsOverlapping, left, middle);
   EXPECT_PRED2(View_u32_IsOverlapping, middle, right);
   EXPECT_NPRED2(View_u32_IsOverlapping, left, right);
-}
 
-TEST_F(AtbViewTest, SizeBytes) {
-  View_u32 view = atb_AnySpan_From_Array(m_arr);
-  EXPECT_EQ(View_u32_SizeBytes(view), sizeof(m_arr));
+  EXPECT_NPRED2(View_u32_IsOverlapping, left, adjacent_right);
+  EXPECT_NPRED2(View_u32_IsOverlapping, all, empty_inside);
+  EXPECT_NPRED2(View_u32_IsOverlapping, empty_inside, all);
 }
 
 TEST_F(AtbViewDeathTest, First) {
@@ -553,20 +623,13 @@ TEST_F(AtbViewDeathTest, Compare) {
 }
 
 TEST_F(AtbViewTest, Compare) {
-  using testing::Eq;
-  using testing::Ge;
-  using testing::Gt;
-  using testing::Le;
-  using testing::Lt;
-  using testing::Ne;
-
   const View_u32 initial = atb_AnySpan_From_Array(m_arr);
 
   auto lhs = initial;
   auto rhs = initial;
 
   // Same view
-  EXPECT_THAT(View_u32_Compare(lhs, rhs), Eq(0));
+  EXPECT_EQ(View_u32_Compare(lhs, rhs), K_ATB_CMP_EQUAL);
   EXPECT_PRED2(View_u32_Eq, lhs, rhs);
   EXPECT_NPRED2(View_u32_Ne, lhs, rhs);
   EXPECT_NPRED2(View_u32_Lt, lhs, rhs);
@@ -574,7 +637,7 @@ TEST_F(AtbViewTest, Compare) {
   EXPECT_PRED2(View_u32_Le, lhs, rhs);
   EXPECT_PRED2(View_u32_Ge, lhs, rhs);
 
-  EXPECT_THAT(View_u32_Compare(rhs, lhs), Eq(0));
+  EXPECT_EQ(View_u32_Compare(rhs, lhs), K_ATB_CMP_EQUAL);
   EXPECT_PRED2(View_u32_Eq, rhs, lhs);
   EXPECT_NPRED2(View_u32_Ne, rhs, lhs);
   EXPECT_NPRED2(View_u32_Lt, rhs, lhs);
@@ -582,26 +645,29 @@ TEST_F(AtbViewTest, Compare) {
   EXPECT_PRED2(View_u32_Le, rhs, lhs);
   EXPECT_PRED2(View_u32_Ge, rhs, lhs);
 
-  // Different size
+  // Different size, differing first element (lexicographical):
+  // lhs = {0, 1, 2, 3, 4, 5, 6} < rhs = {1, 2, 3, 4, 5, 6}
   rhs = View_u32_Shrink(lhs, 1, K_ATB_SPAN_SHRINK_FRONT);
-  EXPECT_THAT(View_u32_Compare(lhs, rhs), Gt(0));
+  EXPECT_EQ(View_u32_Compare(lhs, rhs), K_ATB_CMP_LESS);
   EXPECT_NPRED2(View_u32_Eq, lhs, rhs);
   EXPECT_PRED2(View_u32_Ne, lhs, rhs);
-  EXPECT_NPRED2(View_u32_Lt, lhs, rhs);
-  EXPECT_PRED2(View_u32_Gt, lhs, rhs);
-  EXPECT_NPRED2(View_u32_Le, lhs, rhs);
-  EXPECT_PRED2(View_u32_Ge, lhs, rhs);
+  EXPECT_PRED2(View_u32_Lt, lhs, rhs);
+  EXPECT_NPRED2(View_u32_Gt, lhs, rhs);
+  EXPECT_PRED2(View_u32_Le, lhs, rhs);
+  EXPECT_NPRED2(View_u32_Ge, lhs, rhs);
 
-  EXPECT_THAT(View_u32_Compare(rhs, lhs), Lt(0));
+  EXPECT_EQ(View_u32_Compare(rhs, lhs), K_ATB_CMP_GREATER);
   EXPECT_NPRED2(View_u32_Eq, rhs, lhs);
   EXPECT_PRED2(View_u32_Ne, rhs, lhs);
-  EXPECT_PRED2(View_u32_Lt, rhs, lhs);
-  EXPECT_NPRED2(View_u32_Gt, rhs, lhs);
-  EXPECT_PRED2(View_u32_Le, rhs, lhs);
-  EXPECT_NPRED2(View_u32_Ge, rhs, lhs);
+  EXPECT_NPRED2(View_u32_Lt, rhs, lhs);
+  EXPECT_PRED2(View_u32_Gt, rhs, lhs);
+  EXPECT_NPRED2(View_u32_Le, rhs, lhs);
+  EXPECT_PRED2(View_u32_Ge, rhs, lhs);
 
+  // Different size, matching prefix:
+  // lhs = {0, 1, 2, 3, 4, 5, 6} > rhs = {0, 1, 2, 3, 4, 5}
   rhs = View_u32_Shrink(lhs, 1, K_ATB_SPAN_SHRINK_BACK);
-  EXPECT_THAT(View_u32_Compare(lhs, rhs), Gt(0));
+  EXPECT_EQ(View_u32_Compare(lhs, rhs), K_ATB_CMP_GREATER);
   EXPECT_NPRED2(View_u32_Eq, lhs, rhs);
   EXPECT_PRED2(View_u32_Ne, lhs, rhs);
   EXPECT_NPRED2(View_u32_Lt, lhs, rhs);
@@ -609,7 +675,7 @@ TEST_F(AtbViewTest, Compare) {
   EXPECT_NPRED2(View_u32_Le, lhs, rhs);
   EXPECT_PRED2(View_u32_Ge, lhs, rhs);
 
-  EXPECT_THAT(View_u32_Compare(rhs, lhs), Lt(0));
+  EXPECT_EQ(View_u32_Compare(rhs, lhs), K_ATB_CMP_LESS);
   EXPECT_NPRED2(View_u32_Eq, rhs, lhs);
   EXPECT_PRED2(View_u32_Ne, rhs, lhs);
   EXPECT_PRED2(View_u32_Lt, rhs, lhs);
@@ -617,11 +683,11 @@ TEST_F(AtbViewTest, Compare) {
   EXPECT_PRED2(View_u32_Le, rhs, lhs);
   EXPECT_NPRED2(View_u32_Ge, rhs, lhs);
 
-  // Same size
-  lhs = View_u32_Slice(initial, 1, 2); // 1, 2
-  rhs = View_u32_Slice(initial, 0, 2); // 0, 1
+  // Same size: {1, 2} > {0, 1}
+  lhs = View_u32_Slice(initial, 1, 2);
+  rhs = View_u32_Slice(initial, 0, 2);
 
-  EXPECT_THAT(View_u32_Compare(lhs, rhs), Gt(0));
+  EXPECT_EQ(View_u32_Compare(lhs, rhs), K_ATB_CMP_GREATER);
   EXPECT_NPRED2(View_u32_Eq, lhs, rhs);
   EXPECT_PRED2(View_u32_Ne, lhs, rhs);
   EXPECT_NPRED2(View_u32_Lt, lhs, rhs);
@@ -629,7 +695,7 @@ TEST_F(AtbViewTest, Compare) {
   EXPECT_NPRED2(View_u32_Le, lhs, rhs);
   EXPECT_PRED2(View_u32_Ge, lhs, rhs);
 
-  EXPECT_THAT(View_u32_Compare(rhs, lhs), Lt(0));
+  EXPECT_EQ(View_u32_Compare(rhs, lhs), K_ATB_CMP_LESS);
   EXPECT_NPRED2(View_u32_Eq, rhs, lhs);
   EXPECT_PRED2(View_u32_Ne, rhs, lhs);
   EXPECT_PRED2(View_u32_Lt, rhs, lhs);
@@ -637,11 +703,11 @@ TEST_F(AtbViewTest, Compare) {
   EXPECT_PRED2(View_u32_Le, rhs, lhs);
   EXPECT_NPRED2(View_u32_Ge, rhs, lhs);
 
+  // Same value, different array
   std::uint32_t other[] = {1, 2};
   rhs = atb_AnySpan_From_Array(other);
 
-  // Same value, different array
-  EXPECT_THAT(View_u32_Compare(lhs, rhs), Eq(0));
+  EXPECT_EQ(View_u32_Compare(lhs, rhs), K_ATB_CMP_EQUAL);
   EXPECT_PRED2(View_u32_Eq, lhs, rhs);
   EXPECT_NPRED2(View_u32_Ne, lhs, rhs);
   EXPECT_NPRED2(View_u32_Lt, lhs, rhs);
@@ -649,12 +715,20 @@ TEST_F(AtbViewTest, Compare) {
   EXPECT_PRED2(View_u32_Le, lhs, rhs);
   EXPECT_PRED2(View_u32_Ge, lhs, rhs);
 
-  EXPECT_THAT(View_u32_Compare(rhs, lhs), Eq(0));
+  EXPECT_EQ(View_u32_Compare(rhs, lhs), K_ATB_CMP_EQUAL);
   EXPECT_PRED2(View_u32_Eq, rhs, lhs);
   EXPECT_NPRED2(View_u32_Ne, rhs, lhs);
   EXPECT_NPRED2(View_u32_Lt, rhs, lhs);
-
+  EXPECT_NPRED2(View_u32_Gt, rhs, lhs);
+  EXPECT_PRED2(View_u32_Le, rhs, lhs);
   EXPECT_PRED2(View_u32_Ge, rhs, lhs);
+
+  // Endianness & normalization
+  const std::uint32_t a_endian[] = {256};
+  const std::uint32_t b_endian[] = {1};
+  EXPECT_EQ(View_u32_Compare(atb_AnySpan_From_Array(a_endian),
+                             atb_AnySpan_From_Array(b_endian)),
+            K_ATB_CMP_GREATER);
 }
 
 TEST_F(AtbViewTest, From_Span) {
@@ -706,7 +780,7 @@ TEST_F(AtbViewTest, Copy) {
   EXPECT_THAT(remaining, FieldsMatch(Span_u32{std::end(buff), 0}));
   EXPECT_THAT(buff, ContainerEq(m_arr));
 
-  // Dest too big
+  // View larger than dest (truncate = false)
   span = Span_u32_First(dest, 2);
 
   remaining = K_ATB_ANYSPAN_INVALID;
@@ -714,9 +788,9 @@ TEST_F(AtbViewTest, Copy) {
   EXPECT_FALSE(View_u32_Copy(view, span, {.truncate = false, .overlap = false},
                              &remaining));
   EXPECT_THAT(remaining, FieldsMatch((Span_u32)K_ATB_ANYSPAN_INVALID));
-  EXPECT_THAT(buff, Each(0));
+  EXPECT_THAT(buff, Each(0u));
 
-  // Truncate
+  // Truncate (truncate = true)
   remaining = K_ATB_ANYSPAN_INVALID;
   std::fill(std::begin(buff), std::end(buff), 0);
   EXPECT_TRUE(View_u32_Copy(view, span, {.truncate = true, .overlap = false},
@@ -725,9 +799,14 @@ TEST_F(AtbViewTest, Copy) {
               FieldsMatch(Span_u32{std::next(span.data, span.size), 0}));
   EXPECT_THAT(buff, ElementsAre(0, 1, 0, 0, 0, 0, 0));
 
-  // Overlap
-  // -- Dest BEFORE
-  // buff = 10 11 12 13 14 15 16
+  // Zero-length slice pointing inside dest does not trigger overlap failure
+  auto empty_subview = View_u32_Slice(View_u32_From_Span(dest), 2, 0);
+  remaining = K_ATB_ANYSPAN_INVALID;
+  EXPECT_TRUE(View_u32_Copy(empty_subview, dest,
+                            {.truncate = false, .overlap = false}, &remaining));
+  EXPECT_THAT(remaining, FieldsMatch(dest));
+
+  // Overlap -- Dest BEFORE View
   std::iota(std::begin(buff), std::end(buff), 10);
   span = Span_u32_First(dest, 4);                    // 10 11 12 13
   view = View_u32_Last(View_u32_From_Span(dest), 4); // 13 14 15 16
@@ -739,8 +818,7 @@ TEST_F(AtbViewTest, Copy) {
               FieldsMatch(Span_u32{std::next(span.data, view.size), 0}));
   EXPECT_THAT(buff, ElementsAre(13, 14, 15, 16, 14, 15, 16));
 
-  // -- Dest AFTER
-  // buff = 10 11 12 13 14 15 16
+  // Overlap -- Dest AFTER View
   std::iota(std::begin(buff), std::end(buff), 10);
   span = Span_u32_Last(dest, 4);                      // 13 14 15 16
   view = View_u32_First(View_u32_From_Span(dest), 4); // 10 11 12 13
@@ -753,8 +831,28 @@ TEST_F(AtbViewTest, Copy) {
   EXPECT_THAT(buff, ElementsAre(10, 11, 12, 10, 11, 12, 13));
 }
 
+/*****************************************************************************/
+/*                         CUSTOM ELEMENT COMPARATOR                         */
+/*****************************************************************************/
+
+TEST_F(AtbSpanTest, CustomStructCompareAndFill) {
+  Point a[] = {{1, 2}, {3, 4}};
+  Point b[] = {{1, 2}, {3, 9}};
+
+  const View_Point va = atb_AnySpan_From_Array(a);
+  const View_Point vb = atb_AnySpan_From_Array(b);
+
+  EXPECT_EQ(View_Point_Compare(va, vb), K_ATB_CMP_LESS);
+  EXPECT_TRUE(View_Point_Lt(va, vb));
+  EXPECT_TRUE(View_Point_Eq(va, va));
+
+  Span_Point sa = atb_AnySpan_From_Array(a);
+  Span_Point_Fill(sa, &a[1]);
+  EXPECT_EQ(a[0].x, 3);
+  EXPECT_EQ(a[0].y, 4);
+}
+
 ATB_SPAN_VIEW_DEFINE(, Span_u32, View_u32, std::uint32_t);
 
 } // namespace
-
 } // namespace atb
