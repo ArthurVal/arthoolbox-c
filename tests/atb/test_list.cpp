@@ -123,6 +123,41 @@ TEST(AtbListTest, InsertBefore) {
   EXPECT_EQ(first.prev, &(second));
 }
 
+#define ATB_TEST_LIST_INSERT_AFTER After
+#define ATB_TEST_LIST_INSERT_BEFORE Before
+
+TEST(AtbListTest, Insert) {
+  atb_List head = atb_List_INITIALIZE(head);
+
+  atb_List first = atb_List_INITIALIZE(first);
+  atb_List_Insert(&first, After, &head);
+
+  // `where` may be a macro expanding to Before/After: it must be expanded
+  // before being token-pasted (regression test, issue #20).
+  atb_List second = atb_List_INITIALIZE(second);
+  atb_List_Insert(&second, ATB_TEST_LIST_INSERT_AFTER, &first);
+
+  atb_List third = atb_List_INITIALIZE(third);
+  atb_List_Insert(&third, ATB_TEST_LIST_INSERT_BEFORE, &head);
+
+  EXPECT_EQ(atb_List_Size(&head), 3u);
+
+  // Forward order: first, second, third
+  EXPECT_EQ(head.next, &first);
+  EXPECT_EQ(first.next, &second);
+  EXPECT_EQ(second.next, &third);
+  EXPECT_EQ(third.next, &head);
+
+  // Backward order: third, second, first
+  EXPECT_EQ(head.prev, &third);
+  EXPECT_EQ(third.prev, &second);
+  EXPECT_EQ(second.prev, &first);
+  EXPECT_EQ(first.prev, &head);
+}
+
+#undef ATB_TEST_LIST_INSERT_AFTER
+#undef ATB_TEST_LIST_INSERT_BEFORE
+
 TEST(AtbListTest, Pop) {
   atb_List first = atb_List_INITIALIZE(first);
 

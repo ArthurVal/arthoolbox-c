@@ -71,6 +71,14 @@ TEST(AtbArrayTest, IsOutOfRange) {
   EXPECT_TRUE(atb_Array_IsOutOfRange(arr, std::size_t{20}));
   EXPECT_TRUE(
       atb_Array_IsOutOfRange(arr, std::numeric_limits<std::size_t>::max()));
+
+  // Unsigned indices (uint32_t): the deliberate intmax_t cast must keep the
+  // check correct for unsigned types (issue #20)
+  EXPECT_FALSE(atb_Array_IsOutOfRange(arr, std::uint32_t{0}));
+  EXPECT_FALSE(atb_Array_IsOutOfRange(arr, std::uint32_t{19}));
+  EXPECT_TRUE(atb_Array_IsOutOfRange(arr, std::uint32_t{20}));
+  EXPECT_TRUE(
+      atb_Array_IsOutOfRange(arr, std::numeric_limits<std::uint32_t>::max()));
 }
 
 TEST(AtbArrayTest, ForEachForward) {

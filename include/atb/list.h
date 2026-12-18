@@ -226,14 +226,27 @@ static inline void atb_List_InsertBefore(struct atb_List *const new_node,
  *  \brief Insert new_node Before/After other
  *
  *  \param[in] new_node New node we wish to insert
- *  \param[in] where One of [Before, After]
+ *  \param[in] where One of [Before, After]. It may also be a macro expanding
+ *                   to one of these tokens: `where` is macro-expanded before
+ *                   being token-pasted (see the note below).
  *  \param[in] other Node part of a list where the insertion take place
  *
  *  \pre new_node != NULL
  *  \pre other != NULL
  *  \pre !atb_List_IsCorrupted(other)
+ *
+ *  \note The token pasting is deferred to an indirection level
+ *        (atb_List_Insert_) because a macro argument used as a ## operand is
+ *        NOT macro-expanded: pasting `where` directly would prevent a macro
+ *        expanding to `Before`/`After` from being expanded first.
  */
 #define atb_List_Insert(new_node, where, other) \
+  atb_List_Insert_((new_node), where, (other))
+
+/* Pass-through indirection level for atb_List_Insert: arguments not used
+ * with # or ## are fully macro-expanded before substitution, so `where` is
+ * expanded here before being token-pasted in this second level. */
+#define atb_List_Insert_(new_node, where, other) \
   atb_List_Insert##where((new_node), (other))
 
 /**
@@ -275,6 +288,14 @@ static inline void atb_List_Pop(struct atb_List *const node);
  *  \note This ForEach function iterates over all nodes EXCEPT the list_head
  *  \note Complexity: O(n)
  *  \note Use the parent data struct as iterator
+ *
+ *  \note Empty list: when the list is empty, (list_head)->next == list_head,
+ *        so the initial atb_List_Entry() forms a pointer outside of any
+ *        object (technically UB, a property inherited from the Linux kernel
+ *        idiom this macro is copied from). The loop condition is immediately
+ *        false, so the body is NEVER executed and entry_it is never
+ *        dereferenced. After the loop, entry_it holds an invalid pointer
+ *        that must not be used.
  */
 #define atb_List_ForEachEntry(entry_it, member, list_head)                     \
   for ((entry_it) =                                                            \
