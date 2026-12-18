@@ -19,11 +19,11 @@ typedef uint32_t atb_Ratio_elem_t;
 #if defined(__cplusplus)
 static_assert(sizeof(atb_Ratio_elem_t) == sizeof(uint32_t) &&
                   (atb_Ratio_elem_t)-1 > 0,
-              "atb_Ratio_elem_t must be uint32_t");
+              "atb_Ratio_elem_t must be a 32-bit unsigned integer type");
 #else
 _Static_assert(sizeof(atb_Ratio_elem_t) == sizeof(uint32_t) &&
                    (atb_Ratio_elem_t)-1 > 0,
-               "atb_Ratio_elem_t must be uint32_t");
+               "atb_Ratio_elem_t must be a 32-bit unsigned integer type");
 #endif
 
 /**
