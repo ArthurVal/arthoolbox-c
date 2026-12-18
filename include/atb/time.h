@@ -57,16 +57,23 @@ extern "C" {
  *  \param[in] stamp An integer corresponding to the raw timestamp
  *  \param[in] to_sec An atb_Ratio to seconds of the given timestamp
  *
- *  \warning Arguments SHOULDN'T have any side effect
- *  \warning This is UNSAFE, i.e. no overflows/underflows checks are performed
+ *  \warning Arguments are evaluated multiple times and SHOULDN'T have any
+ *           side effect
+ *  \warning This is UNSAFE, i.e. no overflows/underflows checks are performed:
+ *           the intermediate product (stamp) * (to_sec).num can overflow (in
+ *           which case both tv_sec and tv_nsec are wrong). The tv_nsec
+ *           computation itself cannot overflow: the remainder
+ *           ((stamp) * (to_sec).num) % (to_sec).den is always < (to_sec).den
+ *           (<= UINT32_MAX), so scaling it by 10^9 in 64 bits is exact and
+ *           the result is always < 10^9, i.e. a valid tv_nsec.
  *
  *  \return struct timespec A timespec created from the given stamp/ratio
  */
-#define atb_timespec_INIT_FROM(stamp, to_sec)                 \
-  {                                                           \
-      .tv_sec = atb_Ratio_APPLY((to_sec), (stamp)),           \
-      .tv_nsec = ((((stamp) * (to_sec).num) % (to_sec).den) * \
-                  atb_Ratio_APPLY((to_sec), K_ATB_NS.den)),   \
+#define atb_timespec_INIT_FROM(stamp, to_sec)                                 \
+  {                                                                           \
+      .tv_sec = atb_Ratio_APPLY((to_sec), (stamp)),                           \
+      .tv_nsec = (long)((uint64_t)(((stamp) * (to_sec).num) % (to_sec).den) * \
+                        K_ATB_NS.den / (to_sec).den),                         \
   }
 
 /**

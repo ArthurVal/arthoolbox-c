@@ -4,6 +4,14 @@ using namespace std::chrono_literals;
 namespace atb {
 namespace {
 
+// atb_timespec_INIT_FROM is advertised as usable as a static initializer:
+// these are constant-initialized at namespace scope.
+const timespec k_static_init_ms = atb_timespec_INIT_FROM(1300, K_ATB_MS);
+const timespec k_static_init_ns = atb_timespec_INIT_FROM(100, K_ATB_NS);
+const timespec k_static_init_3_2 = atb_timespec_INIT_FROM(1, (atb_Ratio{3, 2}));
+const timespec k_static_init_1_7 = atb_timespec_INIT_FROM(1, (atb_Ratio{1, 7}));
+const timespec k_static_init_5_2 = atb_timespec_INIT_FROM(3, (atb_Ratio{5, 2}));
+
 TEST(AtbTimeTest, From) {
   // Test _FROM
   EXPECT_THAT((atb_timespec_FROM(100, K_ATB_NS)),
@@ -19,6 +27,67 @@ TEST(AtbTimeTest, From) {
 
   EXPECT_THAT((atb_timespec_FROM(1300, K_ATB_MS)),
               FieldsMatch(timespec{1, 300'000'000}));
+}
+
+TEST(AtbTimeTest, FromRatio) {
+  // Regression test: tv_nsec must be ((stamp * num) % den) * 1e9 / den.
+  // The previous formula scaled the remainder by (1e9 * num / den) instead,
+  // yielding invalid timespecs (tv_nsec >= 1e9) whenever num != 1.
+
+  // num != 1, den divides 1e9
+  EXPECT_THAT((atb_timespec_FROM(1, (atb_Ratio{3, 2}))),
+              FieldsMatch(timespec{1, 500'000'000}));
+  EXPECT_THAT((atb_timespec_FROM(2, (atb_Ratio{3, 2}))),
+              FieldsMatch(timespec{3, 0}));
+  EXPECT_THAT((atb_timespec_FROM(7, (atb_Ratio{3, 2}))),
+              FieldsMatch(timespec{10, 500'000'000}));
+  EXPECT_THAT((atb_timespec_FROM(1, (atb_Ratio{5, 2}))),
+              FieldsMatch(timespec{2, 500'000'000}));
+  EXPECT_THAT((atb_timespec_FROM(3, (atb_Ratio{5, 2}))),
+              FieldsMatch(timespec{7, 500'000'000}));
+  EXPECT_THAT((atb_timespec_FROM(5, (atb_Ratio{5, 2}))),
+              FieldsMatch(timespec{12, 500'000'000}));
+
+  // den does NOT divide 1e9: requires the exact floor of rem * 1e9 / den
+  EXPECT_THAT((atb_timespec_FROM(1, (atb_Ratio{1, 7}))),
+              FieldsMatch(timespec{0, 142'857'142}));
+  EXPECT_THAT((atb_timespec_FROM(2, (atb_Ratio{1, 7}))),
+              FieldsMatch(timespec{0, 285'714'285}));
+  EXPECT_THAT((atb_timespec_FROM(1, (atb_Ratio{2, 7}))),
+              FieldsMatch(timespec{0, 285'714'285}));
+  EXPECT_THAT((atb_timespec_FROM(2, (atb_Ratio{2, 7}))),
+              FieldsMatch(timespec{0, 571'428'571}));
+  EXPECT_THAT((atb_timespec_FROM(5, (atb_Ratio{2, 7}))),
+              FieldsMatch(timespec{1, 428'571'428}));
+  EXPECT_THAT((atb_timespec_FROM(1, (atb_Ratio{1, 3}))),
+              FieldsMatch(timespec{0, 333'333'333}));
+  EXPECT_THAT((atb_timespec_FROM(4, (atb_Ratio{1, 3}))),
+              FieldsMatch(timespec{1, 333'333'333}));
+
+  // num == 1: predefined ratios must keep working
+  EXPECT_THAT((atb_timespec_FROM(2, K_ATB_NS)), FieldsMatch(timespec{0, 2}));
+  EXPECT_THAT((atb_timespec_FROM(1234567, K_ATB_US)),
+              FieldsMatch(timespec{1, 234'567'000}));
+  EXPECT_THAT((atb_timespec_FROM(100, K_ATB_MS)),
+              FieldsMatch(timespec{0, 100'000'000}));
+  EXPECT_THAT((atb_timespec_FROM(1, K_ATB_SEC)), FieldsMatch(timespec{1, 0}));
+
+  // Large remainder: rem * 1e9 overflows 32 bits, requiring the 64-bit
+  // intermediate (3999999999 * 1e9 ~= 4e18)
+  EXPECT_THAT((atb_timespec_FROM(3999999999LL, (atb_Ratio{1, 4000000000U}))),
+              FieldsMatch(timespec{0, 999'999'999}));
+
+  // atb_timespec_INIT_FROM used directly (runtime aggregate initialization)
+  const timespec ts = atb_timespec_INIT_FROM(1, (atb_Ratio{3, 2}));
+  EXPECT_THAT(ts, FieldsMatch(timespec{1, 500'000'000}));
+}
+
+TEST(AtbTimeTest, InitFromStaticInit) {
+  EXPECT_THAT(k_static_init_ms, FieldsMatch(timespec{1, 300'000'000}));
+  EXPECT_THAT(k_static_init_ns, FieldsMatch(timespec{0, 100}));
+  EXPECT_THAT(k_static_init_3_2, FieldsMatch(timespec{1, 500'000'000}));
+  EXPECT_THAT(k_static_init_1_7, FieldsMatch(timespec{0, 142'857'142}));
+  EXPECT_THAT(k_static_init_5_2, FieldsMatch(timespec{7, 500'000'000}));
 }
 
 TEST(AtbTimeTest, Set) {
