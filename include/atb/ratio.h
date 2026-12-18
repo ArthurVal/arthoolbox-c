@@ -32,11 +32,17 @@ struct atb_Ratio {
 
 /// Initialize an atb_Ratio as n:1 (static initializer)
 #define K_ATB_RATIO_INIT_(n) \
-  { .num = (n), .den = 1, }
+  {                          \
+      .num = (n),            \
+      .den = 1,              \
+  }
 
 /// Initialize an atb_Ratio as 1:n (static initializer)
 #define K_ATB_RATIO_INIT_1_(n) \
-  { .num = 1, .den = (n), }
+  {                            \
+      .num = 1,                \
+      .den = (n),              \
+  }
 
 /* Requires 'atb_Ratio_elem_t' to be at least 8 bits */
 #define K_ATB_RATIO_INIT_0 K_ATB_RATIO_INIT_(0)
@@ -248,8 +254,8 @@ bool atb_Ratio_Compare(struct atb_Ratio lhs, struct atb_Ratio rhs,
  * \li Le = Less or equals (lhs <= rhs)
  * \li Ge = Greater or equals (lhs >= rhs)
  */
-ATB_CMP_DEFINE_ALL_FROM_SAFE_COMPARE(static inline, atb_Ratio_,
-                                     struct atb_Ratio);
+ATB_CMP_DEFINE_ALL_FROM_TRY_COMPARE(static inline, atb_Ratio_,
+                                    struct atb_Ratio);
 /**@}*/
 
 #if defined(__cplusplus)

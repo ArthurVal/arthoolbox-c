@@ -20,12 +20,14 @@ extern "C" {
 #define ATB_FMT_VA_ARG_ANYSPAN_RAW(span) (span).data, (span).size
 
 /// An invalid span (static initializer)
-#define K_ATB_ANYSPAN_INVALID \
-  { .data = NULL, .size = 0 }
+#define K_ATB_ANYSPAN_INVALID {.data = NULL, .size = 0}
 
 /// Initialize ANY span from a STATIC array (static initializer)
 #define atb_AnySpan_From_Array(arr) \
-  { .data = arr, .size = atb_Array_Size(arr), }
+  {                                 \
+      .data = arr,                  \
+      .size = atb_Array_Size(arr),  \
+  }
 
 /// Pointer to the begin of the span
 #define atb_AnySpan_Begin(span) (span).data
@@ -210,7 +212,7 @@ typedef struct atb_View_Copy_Opt {
     }                                                                        \
   }                                                                          \
                                                                              \
-  ATB_CMP_DEFINE_ALL_FROM_UNSAFE_COMPARE(SPECIFIER, NAME##_, struct NAME)
+  ATB_CMP_DEFINE_ALL_FROM_COMPARE(SPECIFIER, NAME##_, struct NAME)
 
 /// Declare a PAIR of struct corresponding to a span (modifiable) and a view
 /// (constant) (respectively named \a SPAN and \a VIEW), representing a

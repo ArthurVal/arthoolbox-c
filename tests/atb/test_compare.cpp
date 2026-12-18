@@ -23,18 +23,18 @@ ATB_CMP_DEFINE_FROM_GE(static inline, FromGe_, int);
 static inline bool FromLe_Le(int lhs, int rhs) { return lhs <= rhs; }
 ATB_CMP_DEFINE_FROM_LE(static inline, FromLe_, int);
 
-ATB_CMP_DECLARE_ALL(static inline, Unsafe_, int);
-static inline int Unsafe_Compare(int lhs, int rhs) { return lhs - rhs; }
-ATB_CMP_DEFINE_ALL_FROM_UNSAFE_COMPARE(static inline, Unsafe_, int);
+ATB_CMP_DECLARE_ALL(static inline, Raw_, int);
+static inline int Raw_Compare(int lhs, int rhs) { return lhs - rhs; }
+ATB_CMP_DEFINE_ALL_FROM_COMPARE(static inline, Raw_, int);
 
 // Sentinel value -999 simulates an incomparable / failed comparison
-ATB_CMP_DECLARE_ALL(static inline, Safe_, int);
-static inline bool Safe_Compare(int lhs, int rhs, int *res) {
+ATB_CMP_DECLARE_ALL(static inline, Try_, int);
+static inline bool Try_Compare(int lhs, int rhs, int *res) {
   if ((lhs == -999) || (rhs == -999)) return false;
   *res = lhs - rhs;
   return true;
 }
-ATB_CMP_DEFINE_ALL_FROM_SAFE_COMPARE(static inline, Safe_, int);
+ATB_CMP_DEFINE_ALL_FROM_TRY_COMPARE(static inline, Try_, int);
 
 TEST(AtbCompareTest, AtbCmpType) {
   EXPECT_EQ(K_ATB_CMP_EQUAL, 0);
@@ -79,23 +79,23 @@ TEST(AtbCompareTest, DefineFromSingleOrderOp) {
 }
 
 TEST(AtbCompareTest, DefineAllFromUnsafeCompare) {
-  EXPECT_TRUE(Unsafe_Eq(4, 4));
-  EXPECT_FALSE(Unsafe_Ne(4, 4));
-  ExpectOrderRelations(Unsafe_Lt, Unsafe_Gt, Unsafe_Le, Unsafe_Ge);
+  EXPECT_TRUE(Raw_Eq(4, 4));
+  EXPECT_FALSE(Raw_Ne(4, 4));
+  ExpectOrderRelations(Raw_Lt, Raw_Gt, Raw_Le, Raw_Ge);
 }
 
 TEST(AtbCompareTest, DefineAllFromSafeCompare) {
-  EXPECT_TRUE(Safe_Eq(4, 4));
-  EXPECT_FALSE(Safe_Ne(4, 4));
-  ExpectOrderRelations(Safe_Lt, Safe_Gt, Safe_Le, Safe_Ge);
+  EXPECT_TRUE(Try_Eq(4, 4));
+  EXPECT_FALSE(Try_Ne(4, 4));
+  ExpectOrderRelations(Try_Lt, Try_Gt, Try_Le, Try_Ge);
 
   // When Compare returns false, ALL predicates must return false
-  EXPECT_FALSE(Safe_Eq(-999, -999));
-  EXPECT_FALSE(Safe_Ne(-999, 1));
-  EXPECT_FALSE(Safe_Lt(-999, 1));
-  EXPECT_FALSE(Safe_Gt(1, -999));
-  EXPECT_FALSE(Safe_Le(-999, -999));
-  EXPECT_FALSE(Safe_Ge(-999, -999));
+  EXPECT_FALSE(Try_Eq(-999, -999));
+  EXPECT_FALSE(Try_Ne(-999, 1));
+  EXPECT_FALSE(Try_Lt(-999, 1));
+  EXPECT_FALSE(Try_Gt(1, -999));
+  EXPECT_FALSE(Try_Le(-999, -999));
+  EXPECT_FALSE(Try_Ge(-999, -999));
 }
 
 } // namespace

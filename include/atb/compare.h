@@ -178,42 +178,42 @@ static inline atb_Cmp_t atb_Cmp_FromInt(int cmp) {
  *                    PREFIX=Foo will create Foo<..>() and use FooCompare())
  *  \param[in] T The argument's type of the functions created
  *
- *  \pre The UNSAFE function `<PREFIX>Compare(T, T) -> int` is
+ *  \pre The function `<PREFIX>Compare(T, T) -> int` is
  *       declared and follows the 'three-way comparison' idiom, i.e.:
  *       - Compare(a, b) < 0 when a < b;
  *       - Compare(a, b) == 0 when a == b;
  *       - Compare(a, b) > 0 when a > b;
  */
-#define ATB_CMP_DEFINE_ALL_FROM_UNSAFE_COMPARE(SPECIFIER, PREFIX, T) \
-  SPECIFIER bool PREFIX##Eq(T lhs, T rhs) {                          \
-    return PREFIX##Compare(lhs, rhs) == 0;                           \
-  }                                                                  \
-                                                                     \
-  SPECIFIER bool PREFIX##Ne(T lhs, T rhs) {                          \
-    return PREFIX##Compare(lhs, rhs) != 0;                           \
-  }                                                                  \
-                                                                     \
-  SPECIFIER bool PREFIX##Gt(T lhs, T rhs) {                          \
-    return PREFIX##Compare(lhs, rhs) > 0;                            \
-  }                                                                  \
-                                                                     \
-  SPECIFIER bool PREFIX##Lt(T lhs, T rhs) {                          \
-    return PREFIX##Compare(lhs, rhs) < 0;                            \
-  }                                                                  \
-                                                                     \
-  SPECIFIER bool PREFIX##Ge(T lhs, T rhs) {                          \
-    return PREFIX##Compare(lhs, rhs) >= 0;                           \
-  }                                                                  \
-                                                                     \
-  SPECIFIER bool PREFIX##Le(T lhs, T rhs) {                          \
-    return PREFIX##Compare(lhs, rhs) <= 0;                           \
-  }                                                                  \
-                                                                     \
+#define ATB_CMP_DEFINE_ALL_FROM_COMPARE(SPECIFIER, PREFIX, T) \
+  SPECIFIER bool PREFIX##Eq(T lhs, T rhs) {                   \
+    return PREFIX##Compare(lhs, rhs) == 0;                    \
+  }                                                           \
+                                                              \
+  SPECIFIER bool PREFIX##Ne(T lhs, T rhs) {                   \
+    return PREFIX##Compare(lhs, rhs) != 0;                    \
+  }                                                           \
+                                                              \
+  SPECIFIER bool PREFIX##Gt(T lhs, T rhs) {                   \
+    return PREFIX##Compare(lhs, rhs) > 0;                     \
+  }                                                           \
+                                                              \
+  SPECIFIER bool PREFIX##Lt(T lhs, T rhs) {                   \
+    return PREFIX##Compare(lhs, rhs) < 0;                     \
+  }                                                           \
+                                                              \
+  SPECIFIER bool PREFIX##Ge(T lhs, T rhs) {                   \
+    return PREFIX##Compare(lhs, rhs) >= 0;                    \
+  }                                                           \
+                                                              \
+  SPECIFIER bool PREFIX##Le(T lhs, T rhs) {                   \
+    return PREFIX##Compare(lhs, rhs) <= 0;                    \
+  }                                                           \
+                                                              \
   static_assert(true, "SEMI-COLON NEEDED HERE")
 
 /**
- *  \brief Define ALL comparison functions (Eq, Ne, Gt, Lt, Gt, Ge) using
- *         the already defined `Compare(a, b, &res)`, doing a 'three-way
+ *  \brief Define ALL comparison functions (Eq, Ne, Gt, Lt, Gt, Ge) using the
+ *         already defined `Compare(a, b, &res) -> bool`, doing a 'three-way
  *         comparison'.
  *
  *  \param[in] SPECIFIER Any function specifier (inline, static, ...) or
@@ -222,44 +222,44 @@ static inline atb_Cmp_t atb_Cmp_FromInt(int cmp) {
  *                    PREFIX=Foo will create Foo<..>() and use FooCompare())
  *  \param[in] T The argument's type of the functions created
  *
- *  \pre The SAFE function `<PREFIX>Compare(T, T, int*) -> bool` is declared.
+ *  \pre The function `<PREFIX>Compare(T, T, int*) -> bool` is declared.
  *       It returns false when the comparison failed or, on success, set the
  *       value of 'res' according to the 'three-way comparison' idiom, i.e.:
  *       - res < 0 when a < b;
  *       - res == 0 when a == b;
  *       - res > 0 when a > b;
  */
-#define ATB_CMP_DEFINE_ALL_FROM_SAFE_COMPARE(SPECIFIER, PREFIX, T) \
-  SPECIFIER bool PREFIX##Eq(T lhs, T rhs) {                        \
-    int res;                                                       \
-    return PREFIX##Compare(lhs, rhs, &res) && (res == 0);          \
-  }                                                                \
-                                                                   \
-  SPECIFIER bool PREFIX##Ne(T lhs, T rhs) {                        \
-    int res;                                                       \
-    return PREFIX##Compare(lhs, rhs, &res) && (res != 0);          \
-  }                                                                \
-                                                                   \
-  SPECIFIER bool PREFIX##Gt(T lhs, T rhs) {                        \
-    int res;                                                       \
-    return PREFIX##Compare(lhs, rhs, &res) && (res > 0);           \
-  }                                                                \
-                                                                   \
-  SPECIFIER bool PREFIX##Lt(T lhs, T rhs) {                        \
-    int res;                                                       \
-    return PREFIX##Compare(lhs, rhs, &res) && (res < 0);           \
-  }                                                                \
-                                                                   \
-  SPECIFIER bool PREFIX##Ge(T lhs, T rhs) {                        \
-    int res;                                                       \
-    return PREFIX##Compare(lhs, rhs, &res) && (res >= 0);          \
-  }                                                                \
-                                                                   \
-  SPECIFIER bool PREFIX##Le(T lhs, T rhs) {                        \
-    int res;                                                       \
-    return PREFIX##Compare(lhs, rhs, &res) && (res <= 0);          \
-  }                                                                \
-                                                                   \
+#define ATB_CMP_DEFINE_ALL_FROM_TRY_COMPARE(SPECIFIER, PREFIX, T) \
+  SPECIFIER bool PREFIX##Eq(T lhs, T rhs) {                       \
+    int res;                                                      \
+    return PREFIX##Compare(lhs, rhs, &res) && (res == 0);         \
+  }                                                               \
+                                                                  \
+  SPECIFIER bool PREFIX##Ne(T lhs, T rhs) {                       \
+    int res;                                                      \
+    return PREFIX##Compare(lhs, rhs, &res) && (res != 0);         \
+  }                                                               \
+                                                                  \
+  SPECIFIER bool PREFIX##Gt(T lhs, T rhs) {                       \
+    int res;                                                      \
+    return PREFIX##Compare(lhs, rhs, &res) && (res > 0);          \
+  }                                                               \
+                                                                  \
+  SPECIFIER bool PREFIX##Lt(T lhs, T rhs) {                       \
+    int res;                                                      \
+    return PREFIX##Compare(lhs, rhs, &res) && (res < 0);          \
+  }                                                               \
+                                                                  \
+  SPECIFIER bool PREFIX##Ge(T lhs, T rhs) {                       \
+    int res;                                                      \
+    return PREFIX##Compare(lhs, rhs, &res) && (res >= 0);         \
+  }                                                               \
+                                                                  \
+  SPECIFIER bool PREFIX##Le(T lhs, T rhs) {                       \
+    int res;                                                      \
+    return PREFIX##Compare(lhs, rhs, &res) && (res <= 0);         \
+  }                                                               \
+                                                                  \
   static_assert(true, "SEMI-COLON NEEDED HERE")
 
 #if defined(__cplusplus)

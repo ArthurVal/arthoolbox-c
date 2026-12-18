@@ -62,11 +62,11 @@ extern "C" {
  *
  *  \return struct timespec A timespec created from the given stamp/ratio
  */
-#define atb_timespec_INIT_FROM(stamp, to_sec)               \
-  {                                                         \
-    .tv_sec = atb_Ratio_APPLY((to_sec), (stamp)),           \
-    .tv_nsec = ((((stamp) * (to_sec).num) % (to_sec).den) * \
-                atb_Ratio_APPLY((to_sec), K_ATB_NS.den)),   \
+#define atb_timespec_INIT_FROM(stamp, to_sec)                 \
+  {                                                           \
+      .tv_sec = atb_Ratio_APPLY((to_sec), (stamp)),           \
+      .tv_nsec = ((((stamp) * (to_sec).num) % (to_sec).den) * \
+                  atb_Ratio_APPLY((to_sec), K_ATB_NS.den)),   \
   }
 
 /**
@@ -121,8 +121,7 @@ atb_Cmp_t atb_timespec_Compare(struct timespec lhs,
  * \li Le = Less or equals (lhs <= rhs)
  * \li Ge = Greater or equals (lhs >= rhs)
  */
-ATB_CMP_DEFINE_ALL_FROM_UNSAFE_COMPARE(static inline, atb_timespec_,
-                                       struct timespec);
+ATB_CMP_DEFINE_ALL_FROM_COMPARE(static inline, atb_timespec_, struct timespec);
 /**@}*/
 
 /* Utils functions ***********************************************************/
