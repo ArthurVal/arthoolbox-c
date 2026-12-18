@@ -75,7 +75,27 @@ cmake_print_variables(BUILD_SHARED_LIBS)
 ###############################################################################
 #                           PROJET SPECIFIC OPTIONS                           #
 ###############################################################################
-# N/A
+# ENABLE_TESTING ##############################################################
+# We create a single value independent of BUILD_TESTING in case we want to
+# enable the unit tests only for this package. BUILD_TESTING enables unit tests
+# globally.
+set(_default_testing OFF)
+if(${PROJECT_PREFIX}_IS_TOP_LEVEL AND BUILD_TESTING)
+  set(_default_testing ON)
+endif()
+
+option(${PROJECT_PREFIX}_ENABLE_TESTING
+  "Enable unittests for project \"${PROJECT_PREFIX}\""
+  ${_default_testing}
+)
+cmake_print_variables(${PROJECT_PREFIX}_ENABLE_TESTING)
+
+# ENABLE_INSTALL ##############################################################
+option(${PROJECT_PREFIX}_ENABLE_INSTALL
+  "Generate install target for \"${PROJECT_PREFIX}\""
+  ${ATB_IS_TOP_LEVEL}
+)
+cmake_print_variables(${PROJECT_PREFIX}_ENABLE_INSTALL)
 
 ###############################################################################
 #                                 CONFIG FILES                                #
@@ -100,21 +120,6 @@ add_subdirectory(src)
 ###############################################################################
 #                                  UNIT TESTS                                 #
 ###############################################################################
-# ENABLE_TESTING ##############################################################
-# We create a single value independent of BUILD_TESTING in case we want to
-# enable the unit tests only for this package. BUILD_TESTING enables unit tests
-# globally.
-set(_default_testing OFF)
-if(${PROJECT_PREFIX}_IS_TOP_LEVEL AND BUILD_TESTING)
-  set(_default_testing ON)
-endif()
-
-option(${PROJECT_PREFIX}_ENABLE_TESTING
-  "Enable unittests for project \"${PROJECT_PREFIX}\""
-  ${_default_testing}
-)
-cmake_print_variables(${PROJECT_PREFIX}_ENABLE_TESTING)
-
 if(${PROJECT_PREFIX}_ENABLE_TESTING)
   message(STATUS "${PROJECT_PREFIX} Unit-tests: ENABLED")
   if(NOT CMAKE_CROSSCOMPILING)
@@ -133,11 +138,6 @@ endif()
 ###############################################################################
 #                                   INSTALL                                   #
 ###############################################################################
-option(${PROJECT_PREFIX}_ENABLE_INSTALL
-  "Generate install target for \"${PROJECT_PREFIX}\""
-  ${ATB_IS_TOP_LEVEL}
-)
-
 if(${PROJECT_PREFIX}_ENABLE_INSTALL)
   install(
     DIRECTORY
