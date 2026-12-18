@@ -31,6 +31,51 @@ TEST(AtbErrorTest, Set) {
   EXPECT_EQ(err.code, K_ATB_ERROR_GENERIC_VALUE_TOO_LARGE);
 }
 
+TEST(AtbErrorTest, GenericErrnoMapping) {
+  int errno_value = -1;
+  ATB_ERROR_GENERIC code = K_ATB_ERROR_GENERIC_VALUE_TOO_LARGE;
+
+  // SUCCESS maps to/from 0
+  EXPECT_TRUE(
+      atb_GenericError_ToErrno(K_ATB_ERROR_GENERIC_SUCCESS, &errno_value));
+  EXPECT_EQ(errno_value, 0);
+  EXPECT_TRUE(atb_GenericError_FromErrno(0, &code));
+  EXPECT_EQ(code, K_ATB_ERROR_GENERIC_SUCCESS);
+
+  // Common codes round-trip through errno (each of these errno values has a
+  // single GENERIC counterpart on every platform)
+  for (auto c :
+       {K_ATB_ERROR_GENERIC_INVALID_ARGUMENT,
+        K_ATB_ERROR_GENERIC_ARGUMENT_OUT_OF_DOMAIN,
+        K_ATB_ERROR_GENERIC_NOT_ENOUGH_MEMORY,
+        K_ATB_ERROR_GENERIC_VALUE_TOO_LARGE, K_ATB_ERROR_GENERIC_INTERRUPTED}) {
+    ASSERT_TRUE(atb_GenericError_ToErrno(c, &errno_value));
+    ATB_ERROR_GENERIC back = K_ATB_ERROR_GENERIC_SUCCESS;
+    ASSERT_TRUE(atb_GenericError_FromErrno(errno_value, &back));
+    EXPECT_EQ(back, c);
+  }
+
+  // The enum values are platform-independent: no duplicates
+  EXPECT_NE(K_ATB_ERROR_GENERIC_OPERATION_WOULD_BLOCK,
+            K_ATB_ERROR_GENERIC_RESOURCE_UNAVAILABLE_TRY_AGAIN);
+  EXPECT_NE(K_ATB_ERROR_GENERIC_NOT_SUPPORTED,
+            K_ATB_ERROR_GENERIC_OPERATION_NOT_SUPPORTED);
+  EXPECT_NE(K_ATB_ERROR_GENERIC_RESOURCE_DEADLOCK_WOULD_OCCUR,
+            K_ATB_ERROR_GENERIC_OWNER_DEAD);
+
+  // Unknown errno value: fails and leaves dest unchanged
+  code = K_ATB_ERROR_GENERIC_SUCCESS;
+  EXPECT_FALSE(atb_GenericError_FromErrno(-1, &code));
+  EXPECT_EQ(code, K_ATB_ERROR_GENERIC_SUCCESS);
+}
+
+TEST(AtbErrorDeathTest, GenericErrnoMapping) {
+  EXPECT_DEBUG_DEATH(
+      atb_GenericError_ToErrno(K_ATB_ERROR_GENERIC_SUCCESS, nullptr),
+      "dest != NULL");
+  EXPECT_DEBUG_DEATH(atb_GenericError_FromErrno(0, nullptr), "dest != NULL");
+}
+
 } // namespace
 
 } // namespace atb
@@ -41,8 +86,8 @@ auto operator<<(std::ostream &os, const atb_Error &err) -> std::ostream & {
   return os;
 }
 
-auto operator<<(std::ostream &os,
-                const atb_Error *const err) -> std::ostream & {
+auto operator<<(std::ostream &os, const atb_Error *const err)
+    -> std::ostream & {
   return atb::StreamPtrTo(os, err);
 }
 
