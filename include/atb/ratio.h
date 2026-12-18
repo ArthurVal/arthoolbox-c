@@ -14,12 +14,12 @@ extern "C" {
 typedef uint32_t atb_Ratio_elem_t;
 
 /**
- *  \brief Contains a ratio reprensted by 2 UNSIGNED integers
+ *  \brief Contains a ratio represented by 2 UNSIGNED integers
  *  \note Ratio's can't be NEGATIVE
  */
 struct atb_Ratio {
   atb_Ratio_elem_t num; /*!< The numerator of the ratio */
-  atb_Ratio_elem_t den; /*!< The denumerator of the ratio */
+  atb_Ratio_elem_t den; /*!< The denominator of the ratio */
 };
 
 /* Format string helper ****************************************************/
@@ -65,12 +65,15 @@ struct atb_Ratio {
 #define K_ATB_RATIO_INIT_GIGA K_ATB_RATIO_INIT_(1000000000)
 #define K_ATB_RATIO_INIT_NANO K_ATB_RATIO_INIT_1_(1000000000)
 
-/* Requires 'atb_Ratio_elem_t' to be at least 64 bits */
-#define K_ATB_RATIO_INIT_TERA K_ATB_RATIO_INIT_(1000000000000)
-#define K_ATB_RATIO_INIT_PICO K_ATB_RATIO_INIT_1_(1000000000000)
+/* Requires 'atb_Ratio_elem_t' to be at least 64 bits.
+ * Disabled: 'atb_Ratio_elem_t' is currently uint32_t, so these constants
+ * would silently overflow/truncate. Re-enable when the element type is
+ * at least 64 bits. */
+/* #define K_ATB_RATIO_INIT_TERA K_ATB_RATIO_INIT_(1000000000000) */
+/* #define K_ATB_RATIO_INIT_PICO K_ATB_RATIO_INIT_1_(1000000000000) */
 
-#define K_ATB_RATIO_INIT_PERA K_ATB_RATIO_INIT_(1000000000000000)
-#define K_ATB_RATIO_INIT_FEMPTO K_ATB_RATIO_INIT_1_(1000000000000000)
+/* #define K_ATB_RATIO_INIT_PETA K_ATB_RATIO_INIT_(1000000000000000) */
+/* #define K_ATB_RATIO_INIT_FEMTO K_ATB_RATIO_INIT_1_(1000000000000000) */
 
 /// Compound literal of a ratio corresponding to n:1
 #define K_ATB_RATIO_(n) (struct atb_Ratio) K_ATB_RATIO_INIT_(n)
@@ -103,8 +106,8 @@ struct atb_Ratio {
 /* #define K_ATB_RATIO_TERA (struct atb_Ratio) K_ATB_RATIO_INIT_TERA */
 /* #define K_ATB_RATIO_PICO (struct atb_Ratio) K_ATB_RATIO_INIT_PICO */
 
-/* #define K_ATB_RATIO_PERA (struct atb_Ratio) K_ATB_RATIO_INIT_PERA */
-/* #define K_ATB_RATIO_FEMPTO (struct atb_Ratio) K_ATB_RATIO_INIT_FEMPTO */
+/* #define K_ATB_RATIO_PETA (struct atb_Ratio) K_ATB_RATIO_INIT_PETA */
+/* #define K_ATB_RATIO_FEMTO (struct atb_Ratio) K_ATB_RATIO_INIT_FEMTO */
 
 /* Conversion **************************************************************/
 
