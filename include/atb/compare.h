@@ -1,5 +1,4 @@
-#ifndef _ATB_CMP_H_
-#define _ATB_CMP_H_
+#pragma once
 
 #include <assert.h> /* static_assert() */
 #include <stdbool.h>
@@ -14,6 +13,16 @@ typedef enum {
   K_ATB_CMP_EQUAL = 0,
   K_ATB_CMP_GREATER = 1,
 } atb_Cmp_t;
+
+/// Three-way comparison for primitive scalar types without subtraction
+/// overflow. Evaluates to K_ATB_CMP_LESS (-1), K_ATB_CMP_EQUAL (0), or
+/// K_ATB_CMP_GREATER (1).
+#define ATB_CMP_PRIM(lhs, rhs) ((atb_Cmp_t)(((lhs) > (rhs)) - ((lhs) < (rhs))))
+
+/// Normalize any C three-way int (<0, 0, >0) into atb_Cmp_t (-1, 0, 1).
+static inline atb_Cmp_t atb_Cmp_FromInt(int cmp) {
+  return ATB_CMP_PRIM(cmp, 0);
+}
 
 /**
  *  \brief Define 'Not Equal' function `FooNe(lhs, rhs) -> bool` using the
@@ -46,7 +55,7 @@ typedef enum {
  *  \pre The function `<PREFIX>Ne(T, T) -> bool` is declared
  */
 #define ATB_CMP_DEFINE_FROM_NE(SPECIFIER, PREFIX, T)                        \
-  SPECIFIER bool PREFIX##Eq(T lhs, T rhs) { return !PREFIX##Ne(rhs, lhs); } \
+  SPECIFIER bool PREFIX##Eq(T lhs, T rhs) { return !PREFIX##Ne(lhs, rhs); } \
   static_assert(true, "SEMI-COLON NEEDED HERE")
 
 /**
@@ -72,16 +81,16 @@ typedef enum {
  *  \brief Define Gt, Ge, Le comparison functions using the already
  *         defined `Lt(...) -> bool`, corresponding to 'Less Than'.
  *
+ *  \param[in] SPECIFIER Any function specifier (inline, static, ...) or
+ *                       attributes. May be left empty.
  *  \param[in] PREFIX The PREFIX used when defining the function (e.g.
  *                    PREFIX=Foo will create Foo<..>() and assume that FooLt()
  *                    exists)
  *  \param[in] T The argument's type of the functions created
- *  \param[in] SPECIFIER Any function specifier (inline, static, ...) or
- *                       attributes. May be left empty.
  *
  *  \pre The function `<PREFIX>Lt(T, T) -> bool` is declared
  */
-#define ATB_CMP_DEFINE_FROM_LT(SPECIFIER, PREFIX, T, ATTRIBUTES)            \
+#define ATB_CMP_DEFINE_FROM_LT(SPECIFIER, PREFIX, T)                        \
   SPECIFIER bool PREFIX##Gt(T lhs, T rhs) { return PREFIX##Lt(rhs, lhs); }  \
   SPECIFIER bool PREFIX##Le(T lhs, T rhs) { return !PREFIX##Gt(lhs, rhs); } \
   SPECIFIER bool PREFIX##Ge(T lhs, T rhs) { return !PREFIX##Lt(lhs, rhs); } \
@@ -256,5 +265,3 @@ typedef enum {
 #if defined(__cplusplus)
 } /* extern "C" */
 #endif
-
-#endif /* _ATB_CMP_H_ */
