@@ -6,10 +6,10 @@
 enable_language(CXX)
 
 set(CMAKE_CXX_STANDARD 17)
-cmake_print_variables(CMAKE_CXX_STANDARD)
+common_print_variables(CMAKE_CXX_STANDARD)
 
 set(CMAKE_CXX_STANDARD_REQUIRED True)
-cmake_print_variables(CMAKE_CXX_STANDARD_REQUIRED)
+common_print_variables(CMAKE_CXX_STANDARD_REQUIRED)
 
 # ${PROJECT_PREFIX}_TESTING_GTEST_URL ###############################
 # Only when not using find_package...
@@ -17,7 +17,16 @@ set(${PROJECT_PREFIX}_TESTING_GTEST_URL ""
   CACHE STRING
   "GTest location that may be fetched (e.g. https://github.com/google/googletest/archive/v1.17.0.zip). By default or when empty, use `find_package(GTest REQUIRED)`."
 )
-cmake_print_variables(${PROJECT_PREFIX}_TESTING_GTEST_URL)
+common_print_variables(${PROJECT_PREFIX}_TESTING_GTEST_URL)
+
+# ${PROJECT_PREFIX}_ENABLE_SANITIZERS #########################################
+# Build the unit-tests with address/undefined-behavior sanitizers (GNU/Clang
+# compilers only). Useful given the library does manual memory management.
+option(${PROJECT_PREFIX}_ENABLE_SANITIZERS
+  "Build the unit-tests with -fsanitize=address,undefined (GNU/Clang only)"
+  OFF
+)
+common_print_variables(${PROJECT_PREFIX}_ENABLE_SANITIZERS)
 
 ###############################################################################
 #                                 TESTING DEPS                                #
