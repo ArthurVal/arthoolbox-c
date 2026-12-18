@@ -667,10 +667,14 @@ TEST(AtbRatioTest, Comparisons) {
   // Cross-multiplying in 64 bits never overflows: cases that used to fail
   // (routed through Div) are now compared exactly
   for (auto [lhs, rhs, expected] : std::array{
-           std::tuple{atb_Ratio{k_max, 2}, atb_Ratio{2, k_max}, K_ATB_CMP_GREATER},
-           std::tuple{atb_Ratio{k_max, 2}, atb_Ratio{k_min, k_max}, K_ATB_CMP_GREATER},
-           std::tuple{atb_Ratio{k_min, k_max}, atb_Ratio{k_max, 2}, K_ATB_CMP_LESS},
-           std::tuple{atb_Ratio{k_max, k_max - 1}, atb_Ratio{k_max - 1, k_max - 2}, K_ATB_CMP_LESS},
+           std::tuple{atb_Ratio{k_max, 2}, atb_Ratio{2, k_max},
+                      K_ATB_CMP_GREATER},
+           std::tuple{atb_Ratio{k_max, 2}, atb_Ratio{k_min, k_max},
+                      K_ATB_CMP_GREATER},
+           std::tuple{atb_Ratio{k_min, k_max}, atb_Ratio{k_max, 2},
+                      K_ATB_CMP_LESS},
+           std::tuple{atb_Ratio{k_max, k_max - 1},
+                      atb_Ratio{k_max - 1, k_max - 2}, K_ATB_CMP_LESS},
        }) {
     SCOPED_TRACE(ToString(NVALUE(lhs), NVALUE(rhs)));
 
