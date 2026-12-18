@@ -48,17 +48,20 @@ TEST(AtbStringTest, GetIntBase) {
   EXPECT_EQ(base, K_ATB_INT_DEC);
   EXPECT_EQ(ToSv(remaining), "12378"sv);
 
+  // 'remaining' is always the digits only: any leading sign and base prefix
+  // are stripped (a contiguous view cannot keep the sign while removing a
+  // prefix located between the sign and the digits)
   EXPECT_TRUE(atb_String_GetIntBase(atb_StrView_From_StrLiteral("-12"), &base,
                                     &remaining, &err))
       << err;
   EXPECT_EQ(base, K_ATB_INT_DEC);
-  EXPECT_EQ(ToSv(remaining), "-12"sv);
+  EXPECT_EQ(ToSv(remaining), "12"sv);
 
   EXPECT_TRUE(atb_String_GetIntBase(atb_StrView_From_StrLiteral("+42"), &base,
                                     &remaining, &err))
       << err;
   EXPECT_EQ(base, K_ATB_INT_DEC);
-  EXPECT_EQ(ToSv(remaining), "+42"sv);
+  EXPECT_EQ(ToSv(remaining), "42"sv);
 
   // Hexadecimal
   EXPECT_TRUE(atb_String_GetIntBase(atb_StrView_From_StrLiteral("0x12378"),
@@ -78,6 +81,12 @@ TEST(AtbStringTest, GetIntBase) {
       << err;
   EXPECT_EQ(base, K_ATB_INT_HEX);
   EXPECT_EQ(ToSv(remaining), "FF"sv);
+
+  EXPECT_TRUE(atb_String_GetIntBase(atb_StrView_From_StrLiteral("+0b101"),
+                                    &base, &remaining, &err))
+      << err;
+  EXPECT_EQ(base, K_ATB_INT_BIN);
+  EXPECT_EQ(ToSv(remaining), "101"sv);
 
   // Octal
   EXPECT_TRUE(atb_String_GetIntBase(atb_StrView_From_StrLiteral("0777"), &base,

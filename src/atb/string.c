@@ -158,8 +158,13 @@ bool atb_String_GetIntBase(struct atb_StrView str, ATB_INT_BASE *const base,
 
   *base = detected;
   if (remaining != NULL) {
-    size_t strip_len = (prefix_len > 0u) ? (sign_len + prefix_len) : 0u;
-    *remaining = atb_StrView_Shrink(str, strip_len, K_ATB_SPAN_SHRINK_FRONT);
+    /* 'remaining' is always the digits only: any leading sign and base
+     * prefix are stripped. Note the sign cannot be preserved in
+     * 'remaining' when a prefix is present: a contiguous view cannot
+     * remove a prefix located between the sign and the digits. Callers
+     * needing the sign must inspect the first character of 'str'. */
+    *remaining =
+        atb_StrView_Shrink(str, sign_len + prefix_len, K_ATB_SPAN_SHRINK_FRONT);
   }
 
   return true;
@@ -326,8 +331,7 @@ bool atb_String_ToInt_u(struct atb_StrView str, int base,
   return String_ParseDigits_u(digits, radix, value, remaining, err);
 }
 
-bool atb_String_ToInt_i(struct atb_StrView str, int base,
-                        intmax_t *const value,
+bool atb_String_ToInt_i(struct atb_StrView str, int base, intmax_t *const value,
                         struct atb_StrView *const remaining,
                         struct atb_Error *const err) {
   assert(atb_StrView_IsValid(str));
@@ -375,8 +379,7 @@ bool atb_String_ToInt_i(struct atb_StrView str, int base,
       atb_GenericError_Set(err, K_ATB_ERROR_GENERIC_VALUE_TOO_LARGE);
       return false;
     }
-    signed_val =
-        (magnitude == max_neg_mag) ? INTMAX_MIN : -(intmax_t)magnitude;
+    signed_val = (magnitude == max_neg_mag) ? INTMAX_MIN : -(intmax_t)magnitude;
   } else {
     if (magnitude > (uintmax_t)INTMAX_MAX) {
       atb_GenericError_Set(err, K_ATB_ERROR_GENERIC_VALUE_TOO_LARGE);
