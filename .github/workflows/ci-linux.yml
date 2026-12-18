@@ -13,14 +13,15 @@ jobs:
     name: Git hooks (prek)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.x"
       # Go is required by the addlicense hook (language: golang).
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
           go-version: stable
+          cache: false # no go.sum in this repo: nothing to cache
       # prek is pinned to a release tag for reproducible hook runs; bump
       # PREK_VERSION deliberately.
       - name: Install prek
@@ -37,7 +38,7 @@ jobs:
     name: Build & test (GCC)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # TODO: once #26 lands, also pass
       # -DATB_TESTING_GTEST_URL_HASH=SHA256=<hash of the v1.17.0 tarball>
       # so the FetchContent download is integrity-checked.

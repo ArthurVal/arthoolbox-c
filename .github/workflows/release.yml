@@ -33,7 +33,7 @@ jobs:
           #   artifact: atb-windows-x86_64.zip
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Configure & build (Release)
         env:
           EXTRA_CMAKE_ARGS: ${{ matrix.cmake_args }}
@@ -62,7 +62,7 @@ jobs:
         if: ${{ startsWith(matrix.os, 'windows') }}
         shell: pwsh
         run: Compress-Archive -Path stage\* -DestinationPath ${{ matrix.artifact }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.artifact }}
           path: ${{ matrix.artifact }}
@@ -72,7 +72,7 @@ jobs:
     needs: artifacts
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0 # full history for the changelog
       - name: Install git-cliff
@@ -81,7 +81,7 @@ jobs:
           echo "/tmp/git-cliff-2.14.2" >> "$GITHUB_PATH"
       - name: Generate changelog for this tag
         run: git-cliff --latest --strip all --output RELEASE_NOTES.md
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: artifacts
           merge-multiple: true
