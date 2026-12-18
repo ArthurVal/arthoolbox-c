@@ -8,6 +8,11 @@ namespace {
 static inline bool FromEq_Eq(int lhs, int rhs) { return lhs == rhs; }
 ATB_CMP_DEFINE_FROM_EQ(static inline, FromEq_, int);
 
+// Issue #18: an ASYMMETRIC 'Eq' makes the argument order used by
+// ATB_CMP_DEFINE_FROM_EQ observable: Ne(lhs, rhs) must be !Eq(lhs, rhs).
+static inline bool Asym_Eq(int lhs, int rhs) { return lhs <= rhs; }
+ATB_CMP_DEFINE_FROM_EQ(static inline, Asym_, int);
+
 static inline bool FromNe_Ne(int lhs, int rhs) { return lhs != rhs; }
 ATB_CMP_DEFINE_FROM_NE(static inline, FromNe_, int);
 
@@ -48,6 +53,13 @@ TEST(AtbCompareTest, DefineFromEqAndNe) {
 
   EXPECT_TRUE(FromNe_Eq(5, 5));
   EXPECT_FALSE(FromNe_Eq(5, 6));
+}
+
+TEST(AtbCompareTest, DefineFromEqKeepsArgumentOrder) {
+  // Ne(lhs, rhs) == !Eq(lhs, rhs) == !(lhs <= rhs) == (lhs > rhs)
+  EXPECT_TRUE(Asym_Ne(5, 3));
+  EXPECT_FALSE(Asym_Ne(3, 5));
+  EXPECT_FALSE(Asym_Ne(4, 4));
 }
 
 template <class LtFn, class GtFn, class LeFn, class GeFn>
