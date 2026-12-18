@@ -126,6 +126,11 @@ bool atb_Ratio_Apply_u8(struct atb_Ratio ratio, uint8_t value,
 bool atb_Ratio_Inv(struct atb_Ratio ratio, struct atb_Ratio *const dest) {
   assert(dest != NULL);
 
+  /* Inverting a zero numerator would produce an invalid ratio (den == 0) */
+  if (ratio.num == 0u) {
+    return false;
+  }
+
   dest->num = ratio.den;
   dest->den = ratio.num;
 
