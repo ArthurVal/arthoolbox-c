@@ -1,0 +1,74 @@
+# Copyright 2026 arthoolbox-c contributors
+# SPDX-License-Identifier: Apache-2.0
+
+name: Release
+
+# Triggered by pushing a version tag, e.g. `git tag v0.1.0 && git push origin v0.1.0`.
+# See the "Versioning & releases" section of README.md for the full procedure.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  artifacts:
+    name: Build artifacts (${{ matrix.os }})
+    strategy:
+      matrix:
+        include:
+          - os: ubuntu-latest
+            artifact: atb-linux-x86_64.tar.gz
+          - os: macos-latest
+            artifact: atb-macos-universal.tar.gz
+          - os: windows-latest
+            artifact: atb-windows-x86_64.zip
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure & build (Release)
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DATB_ENABLE_INSTALL=ON
+          cmake --build build --config Release
+      - name: Stage install tree
+        run: |
+          cmake --install build --config Release --prefix stage
+      - name: Pack artifact (Linux/macOS)
+        if: ${{ !startsWith(matrix.os, 'windows') }}
+        run: tar -czf ${{ matrix.artifact }} -C stage .
+      - name: Pack artifact (Windows)
+        if: ${{ startsWith(matrix.os, 'windows') }}
+        shell: pwsh
+        run: Compress-Archive -Path stage\* -DestinationPath ${{ matrix.artifact }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.artifact }}
+
+  release:
+    name: Publish GitHub release
+    needs: artifacts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # full history for the changelog
+      - name: Install git-cliff
+        run: |
+          curl -sSL https://github.com/orhun/git-cliff/releases/download/v2.14.2/git-cliff-2.14.2-x86_64-unknown-linux-gnu.tar.gz | tar -xz -C /tmp
+          echo "/tmp/git-cliff-2.14.2" >> "$GITHUB_PATH"
+      - name: Generate changelog for this tag
+        run: git-cliff --latest --strip all --output RELEASE_NOTES.md
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${{ github.ref_name }}" artifacts/* \
+            --title "${{ github.ref_name }}" \
+            --notes-file RELEASE_NOTES.md \
+            --verify-tag
