@@ -1,6 +1,7 @@
 #include "test_ratio.hpp"
 
 #include <limits>
+#include <tuple>
 
 namespace atb {
 namespace {
@@ -228,15 +229,24 @@ TEST(AtbRatioTest, Inv) {
   EXPECT_TRUE(atb_Ratio_Inv(atb_Ratio{4, 3}, &inv));
   EXPECT_EQ(inv, (atb_Ratio{3, 4}));
 
-  EXPECT_TRUE(atb_Ratio_Inv(atb_Ratio{0, 3}, &inv));
-  EXPECT_EQ(inv, (atb_Ratio{3, 0}));
+  // Inverting a zero numerator would produce an invalid ratio (den == 0):
+  // it fails and leaves dest unchanged
+  inv = {1, 1};
+  EXPECT_FALSE(atb_Ratio_Inv(atb_Ratio{0, 3}, &inv));
+  EXPECT_EQ(inv, (atb_Ratio{1, 1}));
 
   EXPECT_TRUE(atb_Ratio_Inv(atb_Ratio{3, 0}, &inv));
   EXPECT_EQ(inv, (atb_Ratio{0, 3}));
 
   // Aliasing is OK
+  inv = {2, 3};
   EXPECT_TRUE(atb_Ratio_Inv(inv, &inv));
-  EXPECT_EQ(inv, (atb_Ratio{3, 0}));
+  EXPECT_EQ(inv, (atb_Ratio{3, 2}));
+
+  // Aliasing with a zero numerator fails and leaves dest unchanged
+  inv = {0, 3};
+  EXPECT_FALSE(atb_Ratio_Inv(inv, &inv));
+  EXPECT_EQ(inv, (atb_Ratio{0, 3}));
 
   // Min/Max have no effects
   EXPECT_TRUE(atb_Ratio_Inv(atb_Ratio{k_max, 12}, &inv));
@@ -524,9 +534,14 @@ TEST(AtbRatioTest, Div) {
   EXPECT_EQ(res, (atb_Ratio{0, 0}));
 
   // Aliasing
-  res = {0, 1};
+  res = {1, 2};
   EXPECT_TRUE(atb_Ratio_Div(atb_Ratio{1, 2}, res, &res));
-  EXPECT_EQ(res, (atb_Ratio{1, 0}));
+  EXPECT_EQ(res, (atb_Ratio{1, 1}));
+
+  // Aliasing with a zero numerator on rhs fails and leaves dest unchanged
+  res = {0, 1};
+  EXPECT_FALSE(atb_Ratio_Div(atb_Ratio{1, 2}, res, &res));
+  EXPECT_EQ(res, (atb_Ratio{0, 1}));
 
   res = {10, 5};
   EXPECT_TRUE(atb_Ratio_Div(res, atb_Ratio{1, 2}, &res));
@@ -545,9 +560,11 @@ TEST(AtbRatioTest, Div) {
   EXPECT_TRUE(atb_Ratio_Div(atb_Ratio{2, 5}, atb_Ratio{10, 0}, &res));
   EXPECT_EQ(res, (atb_Ratio{0, 50}));
 
+  // Dividing by a zero numerator would produce an invalid ratio (den == 0):
+  // it fails and leaves dest unchanged
   res = {1, 1};
-  EXPECT_TRUE(atb_Ratio_Div(atb_Ratio{1, 1}, atb_Ratio{0, 10}, &res));
-  EXPECT_EQ(res, (atb_Ratio{10, 0}));
+  EXPECT_FALSE(atb_Ratio_Div(atb_Ratio{1, 1}, atb_Ratio{0, 10}, &res));
+  EXPECT_EQ(res, (atb_Ratio{1, 1}));
 
   res = {1, 1};
   EXPECT_FALSE(atb_Ratio_Div(atb_Ratio{1, k_max}, atb_Ratio{10, 0}, &res));
@@ -621,8 +638,6 @@ TEST(AtbRatioTest, Comparisons) {
            std::array{atb_Ratio{k_max, k_max}, atb_Ratio{k_max, k_max}},
            std::array{atb_Ratio{k_max, k_max}, atb_Ratio{1, 1}},
            std::array{atb_Ratio{k_max, k_max}, atb_Ratio{4, 4}},
-           std::array{atb_Ratio{0, k_max}, atb_Ratio{0, 1}},
-           std::array{atb_Ratio{0, k_max}, atb_Ratio{0, 5}},
        }) {
     SCOPED_TRACE(ToString(NVALUE(lhs), NVALUE(rhs)));
 
@@ -657,8 +672,6 @@ TEST(AtbRatioTest, Comparisons) {
            std::array{atb_Ratio{3, 2}, atb_Ratio{1, 2}},
            std::array{atb_Ratio{3, 4}, atb_Ratio{1, 2}},
            std::array{atb_Ratio{3, 2}, atb_Ratio{k_max, k_max}},
-           std::array{atb_Ratio{1, 5}, atb_Ratio{0, 2}},
-           std::array{atb_Ratio{1, 5}, atb_Ratio{0, k_max}},
        }) {
     SCOPED_TRACE(ToString(NVALUE(lhs), NVALUE(rhs)));
 
@@ -698,24 +711,48 @@ TEST(AtbRatioTest, Comparisons) {
     EXPECT_FALSE(atb_Ratio_Gt(lhs, rhs));
   }
 
-  // TESTS FAILURE
-  for (auto [lhs, rhs] : std::array{
-           std::array{atb_Ratio{k_max, 2}, atb_Ratio{2, k_max}},
-           std::array{atb_Ratio{k_max, 2}, atb_Ratio{k_min, k_max}},
-           std::array{atb_Ratio{k_min, k_max}, atb_Ratio{k_max, 2}},
+  // Cross-multiplying in 64 bits never overflows: cases that used to fail
+  // (routed through Div) are now compared exactly
+  for (auto [lhs, rhs, expected] : std::array{
+           std::tuple{atb_Ratio{k_max, 2}, atb_Ratio{2, k_max}, K_ATB_CMP_GREATER},
+           std::tuple{atb_Ratio{k_max, 2}, atb_Ratio{k_min, k_max}, K_ATB_CMP_GREATER},
+           std::tuple{atb_Ratio{k_min, k_max}, atb_Ratio{k_max, 2}, K_ATB_CMP_LESS},
+           std::tuple{atb_Ratio{k_max, k_max - 1}, atb_Ratio{k_max - 1, k_max - 2}, K_ATB_CMP_LESS},
        }) {
     SCOPED_TRACE(ToString(NVALUE(lhs), NVALUE(rhs)));
 
     cmp = 20;
-    EXPECT_FALSE(atb_Ratio_Compare(lhs, rhs, &cmp));
-    EXPECT_EQ(20, cmp);
+    EXPECT_TRUE(atb_Ratio_Compare(lhs, rhs, &cmp));
+    EXPECT_EQ(expected, cmp);
 
-    EXPECT_FALSE(atb_Ratio_Eq(lhs, rhs));
-    EXPECT_FALSE(atb_Ratio_Ne(lhs, rhs));
-    EXPECT_FALSE(atb_Ratio_Le(lhs, rhs));
-    EXPECT_FALSE(atb_Ratio_Lt(lhs, rhs));
-    EXPECT_FALSE(atb_Ratio_Ge(lhs, rhs));
-    EXPECT_FALSE(atb_Ratio_Gt(lhs, rhs));
+    EXPECT_EQ(expected == K_ATB_CMP_EQUAL, atb_Ratio_Eq(lhs, rhs));
+    EXPECT_EQ(expected != K_ATB_CMP_EQUAL, atb_Ratio_Ne(lhs, rhs));
+    EXPECT_EQ(expected != K_ATB_CMP_GREATER, atb_Ratio_Le(lhs, rhs));
+    EXPECT_EQ(expected == K_ATB_CMP_LESS, atb_Ratio_Lt(lhs, rhs));
+    EXPECT_EQ(expected != K_ATB_CMP_LESS, atb_Ratio_Ge(lhs, rhs));
+    EXPECT_EQ(expected == K_ATB_CMP_GREATER, atb_Ratio_Gt(lhs, rhs));
+  }
+
+  // TESTS ZERO NUMERATORS: comparing against zero is well defined (it doesn't
+  // go through Inv/Div, which reject zero numerators)
+  for (auto [lhs, rhs, expected] : std::array{
+           std::tuple{atb_Ratio{0, k_max}, atb_Ratio{0, 1}, K_ATB_CMP_EQUAL},
+           std::tuple{atb_Ratio{0, k_max}, atb_Ratio{0, 5}, K_ATB_CMP_EQUAL},
+           std::tuple{atb_Ratio{1, 5}, atb_Ratio{0, 2}, K_ATB_CMP_GREATER},
+           std::tuple{atb_Ratio{1, 5}, atb_Ratio{0, k_max}, K_ATB_CMP_GREATER},
+       }) {
+    SCOPED_TRACE(ToString(NVALUE(lhs), NVALUE(rhs)));
+
+    cmp = 20;
+    EXPECT_TRUE(atb_Ratio_Compare(lhs, rhs, &cmp));
+    EXPECT_EQ(expected, cmp);
+
+    EXPECT_EQ(expected == K_ATB_CMP_EQUAL, atb_Ratio_Eq(lhs, rhs));
+    EXPECT_EQ(expected != K_ATB_CMP_EQUAL, atb_Ratio_Ne(lhs, rhs));
+    EXPECT_EQ(expected != K_ATB_CMP_GREATER, atb_Ratio_Le(lhs, rhs));
+    EXPECT_EQ(expected == K_ATB_CMP_LESS, atb_Ratio_Lt(lhs, rhs));
+    EXPECT_EQ(expected != K_ATB_CMP_LESS, atb_Ratio_Ge(lhs, rhs));
+    EXPECT_EQ(expected == K_ATB_CMP_GREATER, atb_Ratio_Gt(lhs, rhs));
   }
 }
 

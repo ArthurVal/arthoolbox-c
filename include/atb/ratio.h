@@ -177,7 +177,9 @@ bool atb_Ratio_Apply_u8(struct atb_Ratio ratio, uint8_t value,
  *
  *  \pre dest != NULL
  *
- *  \return Always true.
+ *  \return bool True when the inversion succeeded. False when ratio.num == 0:
+ *          inverting zero would produce an invalid ratio (den == 0), and dest
+ *          is left unchanged.
  */
 bool atb_Ratio_Inv(struct atb_Ratio ratio,
                    struct atb_Ratio *const dest) ATB_PUBLIC;
@@ -208,8 +210,12 @@ bool atb_Ratio_Reduce(struct atb_Ratio ratio,
  *  \warning Having one of the inputs with a `.den = 0` is not checked and
  *           doesn't trigger any error
  *
+ *  \note atb_Ratio_Div additionally returns False when `rhs.num == 0`:
+ *        dividing by zero would produce an invalid ratio (den == 0).
+ *
  *  \returns True when the computation succeed. False when computing this new
- *           ratio would OVERFLOWS/UNDERFLOWS the underlying integer type.
+ *           ratio would OVERFLOWS/UNDERFLOWS the underlying integer type, or
+ *           when the computation is undefined (see notes above).
  *
  *  \note The result is reduced (e.g. 2/4 is stored as 1/2) before being
  *        stored in dest. (Div inherits this from Mul.)
@@ -232,8 +238,12 @@ bool atb_Ratio_Div(struct atb_Ratio lhs, struct atb_Ratio rhs,
  *  \param[in] lhs, rhs Both ratios we wish to compare
  *  \param[out] dest The result of the comparison, if succeeded
  *
- *  \return True when the comparison succeeded (no overflows/underflows...).
- *          False otherwise, and dest is left unchanged.
+ *  \return Always true: the comparison is done by cross-multiplying in 64
+ *          bits (lhs.num * rhs.den vs rhs.num * lhs.den), which can't
+ *          overflow. Zero numerators are compared normally (0/1 == 0/5).
+ *
+ *  \warning Having one of the inputs with a `.den = 0` is not checked and
+ *           doesn't trigger any error
  *
  *  \pre dest != NULL
  */
