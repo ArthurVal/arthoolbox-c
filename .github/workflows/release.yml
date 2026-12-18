@@ -16,24 +16,44 @@ jobs:
   artifacts:
     name: Build artifacts (${{ matrix.os }})
     strategy:
+      fail-fast: false
       matrix:
         include:
           - os: ubuntu-latest
             artifact: atb-linux-x86_64.tar.gz
           - os: macos-latest
             artifact: atb-macos-universal.tar.gz
-          - os: windows-latest
-            artifact: atb-windows-x86_64.zip
+            cmake_args: -DCMAKE_OSX_ARCHITECTURES=arm64;x86_64
+          # Windows is intentionally not built for releases yet: the MSVC
+          # build currently fails (POSIX nanosleep() in src/atb/time.c,
+          # errno-based error enum #29, GNU extensions in public headers #43).
+          # Re-add the entry below once ci-windows.yml is green:
+          # - os: windows-latest
+          #   artifact: atb-windows-x86_64.zip
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - name: Configure & build (Release)
+        env:
+          EXTRA_CMAKE_ARGS: ${{ matrix.cmake_args }}
         run: |
-          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DATB_ENABLE_INSTALL=ON
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DATB_ENABLE_INSTALL=ON \
+            ${EXTRA_CMAKE_ARGS:+"$EXTRA_CMAKE_ARGS"}
           cmake --build build --config Release
       - name: Stage install tree
         run: |
           cmake --install build --config Release --prefix stage
+      # The macOS artifact is advertised as universal: fail if any installed
+      # Mach-O library is missing one of the two slices.
+      - name: Verify universal binary (macOS)
+        if: ${{ startsWith(matrix.os, 'macos') }}
+        run: |
+          libs=$(find stage -type f \( -name '*.a' -o -name '*.dylib' \))
+          test -n "$libs" || { echo "no library found in stage/"; exit 1; }
+          for lib in $libs; do
+            lipo -info "$lib"
+            lipo "$lib" -verify_arch arm64 x86_64
+          done
       - name: Pack artifact (Linux/macOS)
         if: ${{ !startsWith(matrix.os, 'windows') }}
         run: tar -czf ${{ matrix.artifact }} -C stage .

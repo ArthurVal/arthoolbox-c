@@ -142,9 +142,11 @@ git-cliff -o CHANGELOG.md          # regenerate the full changelog
 2. Regenerate `CHANGELOG.md` with `git-cliff -o CHANGELOG.md` and commit it.
 3. Tag the release commit: `git tag vX.Y.Z`.
 4. Push the tag: `git push origin vX.Y.Z` — the `Release` workflow
-   (`.github/workflows/release.yml`) builds the install trees on Linux,
-   macOS and Windows, generates the release notes with git-cliff and
-   publishes a GitHub release with the artifacts attached.
+   (`.github/workflows/release.yml`) builds the install trees on Linux
+   (x86_64) and macOS (universal arm64 + x86_64), generates the release
+   notes with git-cliff and publishes a GitHub release with the artifacts
+   attached. Windows artifacts will be added once the MSVC build is green
+   (see `ci-windows.yml`).
 
 ## License
 

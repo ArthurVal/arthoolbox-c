@@ -14,11 +14,16 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      # NOTE: this job is expected to fail until the open MSVC portability
-      # work merges: the errno-based ATB_ERROR_GENERIC enum (issue #9), the
-      # GNU extensions used in public headers (issue #11) and the POSIX
-      # nanosleep() dependency in src/atb/time.c. It is kept in the matrix
-      # so the remaining work is visible; it turns green as those land.
+      # NOTE: this job is EXPECTED TO FAIL until the open MSVC portability
+      # work merges. Known blockers:
+      #   - POSIX nanosleep() used in src/atb/time.c (no MSVC equivalent yet);
+      #   - errno-based ATB_ERROR_GENERIC enum (issue #9, PR #29);
+      #   - GNU extensions in public headers (issue #11, PR #43).
+      # It is kept so the remaining work is visible; it should turn green
+      # once those land. The release workflow skips Windows meanwhile.
+      # TODO: once #26 lands, also pass
+      # -DATB_TESTING_GTEST_URL_HASH=SHA256=<hash of the v1.17.0 tarball>
+      # so the FetchContent download is integrity-checked.
       - name: Configure (Debug, tests enabled)
         run: >
           cmake -S . -B build-debug

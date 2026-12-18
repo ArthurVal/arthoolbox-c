@@ -21,10 +21,14 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: stable
+      # prek is pinned to a release tag for reproducible hook runs; bump
+      # PREK_VERSION deliberately.
       - name: Install prek
+        env:
+          PREK_VERSION: v0.6.1
         run: |
           curl --proto '=https' --tlsv1.2 -LsSf \
-            https://github.com/j178/prek/releases/latest/download/prek-installer.sh | sh
+            "https://github.com/j178/prek/releases/download/${PREK_VERSION}/prek-installer.sh" | sh
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: Run all hooks on all files
         run: prek run --all-files --show-diff-on-failure
@@ -34,6 +38,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # TODO: once #26 lands, also pass
+      # -DATB_TESTING_GTEST_URL_HASH=SHA256=<hash of the v1.17.0 tarball>
+      # so the FetchContent download is integrity-checked.
       - name: Configure (Debug, tests enabled)
         run: >
           cmake -S . -B build-debug
