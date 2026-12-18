@@ -165,9 +165,9 @@ TEST(AtbTimeTest, Set) {
     // Exact, not a divide-first approximation (which would be ~0.98s off:
     // {8149072528, 800000000})
     ts = {-1, -1};
-    EXPECT_TRUE(atb_timespec_Set(
-        &ts, 5'000'000'000'000'000'000u,
-        atb_Ratio{7, std::numeric_limits<uint32_t>::max()}));
+    EXPECT_TRUE(
+        atb_timespec_Set(&ts, 5'000'000'000'000'000'000u,
+                         atb_Ratio{7, std::numeric_limits<uint32_t>::max()}));
     EXPECT_THAT(ts, FieldsMatch(timespec{8149072529, 782'790'814}));
 
     // 3/4 ns per stamp: the remainder is kept (divide-first would be 2ns off)
