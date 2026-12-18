@@ -1,5 +1,7 @@
 #include "test_error.hpp"
 
+#include <cstdio>
+
 namespace atb {
 namespace {
 
@@ -29,6 +31,32 @@ TEST(AtbErrorTest, Set) {
   atb_GenericError_Set(&err, K_ATB_ERROR_GENERIC_VALUE_TOO_LARGE);
   EXPECT_EQ(err.category, K_ATB_ERROR_GENERIC);
   EXPECT_EQ(err.code, K_ATB_ERROR_GENERIC_VALUE_TOO_LARGE);
+}
+
+TEST(AtbErrorTest, Fmt) {
+  char buf[64];
+  atb_Error err;
+
+  err.category = 0x1A;
+  err.code = 42;
+  ASSERT_GT(snprintf(buf, sizeof(buf), K_ATB_FMT_ERROR,
+                     ATB_FMT_VA_ARG_ERROR(err)),
+            0);
+  EXPECT_STREQ(buf, "{.category=0X1A, .code=42}");
+
+  err.category = 0xFF;
+  err.code = -123;
+  ASSERT_GT(snprintf(buf, sizeof(buf), K_ATB_FMT_ERROR,
+                     ATB_FMT_VA_ARG_ERROR(err)),
+            0);
+  EXPECT_STREQ(buf, "{.category=0XFF, .code=-123}");
+
+  err.category = 0x01;
+  err.code = INT32_MIN;
+  ASSERT_GT(snprintf(buf, sizeof(buf), K_ATB_FMT_ERROR,
+                     ATB_FMT_VA_ARG_ERROR(err)),
+            0);
+  EXPECT_STREQ(buf, "{.category=0X01, .code=-2147483648}");
 }
 
 } // namespace
