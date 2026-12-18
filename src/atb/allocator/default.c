@@ -1,3 +1,8 @@
+/*
+ * Copyright 2026 arthoolbox-c contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 #include "atb/allocator/default.h"
 
 #include <stdlib.h>

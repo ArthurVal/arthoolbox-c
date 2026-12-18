@@ -1,6 +1,9 @@
+# Copyright 2026 arthoolbox-c contributors
+# SPDX-License-Identifier: Apache-2.0
+
 # .rst:
 # ----- common.cmake -----
-# This module provide utils/common generic functionallities for cmake.
+# This module provide utils/common generic functionalities for cmake.
 #
 # ~~~
 # Variables:

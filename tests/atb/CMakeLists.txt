@@ -1,3 +1,6 @@
+# Copyright 2026 arthoolbox-c contributors
+# SPDX-License-Identifier: Apache-2.0
+
 add_executable(${PROJECT_NAME}-test
   test_macro.cpp
   test_bits.cpp

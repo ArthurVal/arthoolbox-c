@@ -1,3 +1,6 @@
+// Copyright 2026 arthoolbox-c contributors
+// SPDX-License-Identifier: Apache-2.0
+
 #pragma once
 
 #include <ostream>
@@ -55,8 +58,8 @@ auto StreamSpanLayoutTo(Sink &sink, T span) -> Sink & {
 }
 
 template <class Sink, class T>
-auto StreamSpanContentTo(Sink &sink, T span,
-                         std::string_view sep = ", ") -> Sink & {
+auto StreamSpanContentTo(Sink &sink, T span, std::string_view sep = ", ")
+    -> Sink & {
   static_assert(IsSpan_v<T>);
 
   if (span.data != nullptr) {
@@ -83,5 +86,5 @@ auto StreamSpanTo(Sink &sink, T span) -> Sink & {
 
 } // namespace atb
 
-auto operator<<(std::ostream &os,
-                const atb_View_Copy_Opt_t &opt) -> std::ostream &;
+auto operator<<(std::ostream &os, const atb_View_Copy_Opt_t &opt)
+    -> std::ostream &;

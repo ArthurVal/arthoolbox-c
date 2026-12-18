@@ -1,3 +1,6 @@
+// Copyright 2026 arthoolbox-c contributors
+// SPDX-License-Identifier: Apache-2.0
+
 #include "atb/list.h"
 #include "gtest/gtest.h"
 
@@ -202,9 +205,7 @@ TEST(AtbListTest, ForEachEntry) {
   // Empty list should execute 0 times
   Toto *entry = nullptr;
   std::size_t count = 0;
-  atb_List_ForEachEntry(entry, list, &head) {
-    ++count;
-  }
+  atb_List_ForEachEntry(entry, list, &head) { ++count; }
   EXPECT_EQ(count, 0u);
 
   // Populated list

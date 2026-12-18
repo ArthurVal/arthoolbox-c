@@ -1,3 +1,8 @@
+/*
+ * Copyright 2026 arthoolbox-c contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 #pragma once
 
 #include <stdbool.h>
@@ -42,7 +47,7 @@ extern "C" {
  *  \return True if idx is out or range of the given static array[N] (i.e. not
  *  in [0, N)), false otherwise.
  *
- *  \note usefull for assert statements
+ *  \note useful for assert statements
  *
  *  Example:
  *  \code

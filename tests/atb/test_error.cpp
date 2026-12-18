@@ -1,3 +1,6 @@
+// Copyright 2026 arthoolbox-c contributors
+// SPDX-License-Identifier: Apache-2.0
+
 #include "test_error.hpp"
 
 namespace atb {
@@ -41,8 +44,8 @@ auto operator<<(std::ostream &os, const atb_Error &err) -> std::ostream & {
   return os;
 }
 
-auto operator<<(std::ostream &os,
-                const atb_Error *const err) -> std::ostream & {
+auto operator<<(std::ostream &os, const atb_Error *const err)
+    -> std::ostream & {
   return atb::StreamPtrTo(os, err);
 }
 

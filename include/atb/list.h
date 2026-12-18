@@ -1,3 +1,8 @@
+/*
+ * Copyright 2026 arthoolbox-c contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 #pragma once
 
 #include <assert.h>
@@ -71,8 +76,8 @@ extern "C" {
  *  struct atb_List *node = NULL;
  *
  *  atb_List_ForEach(node, &(my_list)) {
- *    // atd_List data struct is of no use directly.
- *    // You can use _Entry in order to retreive the parent struct (here Toto)
+ *    // atb_List data struct is of no use directly.
+ *    // You can use _Entry in order to retrieve the parent struct (here Toto)
  *    struct Toto* toto = atb_List_Entry(node, struct Toto, linked_list);
  *
  *    // toto should points to _0, _1 then _2.
@@ -93,7 +98,7 @@ struct atb_List {
 typedef struct atb_List atb_List;
 
 /**
- *  \brief Retreive the ptr of the data structure containing the give node_ptr,
+ *  \brief Retrieve the ptr of the data structure containing the give node_ptr,
  *  based on the parent struct type and the member name of the node
  *
  *  \param[in] node_ptr A atb_List ptr

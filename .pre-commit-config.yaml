@@ -1,0 +1,64 @@
+# Copyright 2026 arthoolbox-c contributors
+# SPDX-License-Identifier: Apache-2.0
+
+# Git hook configuration, consumed by prek (https://github.com/j178/prek),
+# a drop-in, faster replacement for pre-commit (https://pre-commit.com).
+#
+# Setup (once per clone):
+#   prek install          # install the git hooks
+#   prek run --all-files  # run every hook on every file
+#
+# CI runs `prek run --all-files` (see .github/workflows/ci-linux.yml), so
+# anything a hook would change fails the build.
+repos:
+  # Standard hygiene hooks.
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-json
+      - id: check-toml
+      - id: check-added-large-files
+      - id: check-merge-conflict
+      - id: mixed-line-ending
+        args: [--fix=lf]
+      - id: detect-private-key
+
+  # Enforce the project .clang-format on all C/C++ sources.
+  - repo: https://github.com/pre-commit/mirrors-clang-format
+    rev: v23.1.8
+    hooks:
+      - id: clang-format
+
+  # Automatically add (and thereby enforce) the Apache-2.0 SPDX license
+  # header on every source file. Files that already carry a header are left
+  # untouched; in CI a missing header makes the hook modify the file, which
+  # fails the `prek run --all-files` step.
+  - repo: https://github.com/google/addlicense
+    rev: v1.2.0
+    hooks:
+      - id: addlicense
+        args:
+          - -s=only
+          - -c
+          - arthoolbox-c contributors
+          - -l
+          - apache
+          - -ignore
+          - '**/LICENSE'
+          - -ignore
+          - '**/*.md'
+          - -ignore
+          - '**/.gitignore'
+          - -ignore
+          - '**/.clang-format'
+
+  # Enforce Conventional Commits messages (type(scope): description).
+  # Runs on `prek install`ed commit-msg hook; see "Contributing" in README.md.
+  - repo: https://github.com/compilerla/conventional-pre-commit
+    rev: v4.5.0
+    hooks:
+      - id: conventional-pre-commit
+        stages: [commit-msg]

@@ -1,0 +1,100 @@
+# Copyright 2026 arthoolbox-c contributors
+# SPDX-License-Identifier: Apache-2.0
+
+name: Release
+
+# Triggered by pushing a version tag, e.g. `git tag v0.1.0 && git push origin v0.1.0`.
+# See the "Versioning & releases" section of README.md for the full procedure.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  artifacts:
+    name: Build artifacts (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            artifact: atb-linux-x86_64.tar.gz
+            cmake_args: ""
+          # Linux only for now. macOS (universal: pass
+          # cmake_args: -DCMAKE_OSX_ARCHITECTURES=arm64;x86_64, verified by the
+          # lipo step below) and Windows will be re-added once their CI is
+          # enabled; the platform-specific steps below are kept for that:
+          # - os: macos-latest
+          #   artifact: atb-macos-universal.tar.gz
+          #   cmake_args: -DCMAKE_OSX_ARCHITECTURES=arm64;x86_64
+          # - os: windows-latest
+          #   artifact: atb-windows-x86_64.zip
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Configure & build (Release)
+        env:
+          EXTRA_CMAKE_ARGS: ${{ matrix.cmake_args }}
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DATB_ENABLE_INSTALL=ON \
+            ${EXTRA_CMAKE_ARGS:+"$EXTRA_CMAKE_ARGS"}
+          cmake --build build --config Release
+      - name: Stage install tree
+        run: |
+          cmake --install build --config Release --prefix stage
+      # The macOS artifact is advertised as universal: fail if any installed
+      # Mach-O library is missing one of the two slices.
+      - name: Verify universal binary (macOS)
+        if: ${{ startsWith(matrix.os, 'macos') }}
+        run: |
+          libs=$(find stage -type f \( -name '*.a' -o -name '*.dylib' \))
+          test -n "$libs" || { echo "no library found in stage/"; exit 1; }
+          for lib in $libs; do
+            lipo -info "$lib"
+            lipo "$lib" -verify_arch arm64 x86_64
+          done
+      - name: Pack artifact (Linux/macOS)
+        if: ${{ !startsWith(matrix.os, 'windows') }}
+        run: tar -czf ${{ matrix.artifact }} -C stage .
+      - name: Pack artifact (Windows)
+        if: ${{ startsWith(matrix.os, 'windows') }}
+        shell: pwsh
+        run: Compress-Archive -Path stage\* -DestinationPath ${{ matrix.artifact }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.artifact }}
+
+  release:
+    name: Publish GitHub release
+    needs: artifacts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # full history for the changelog
+      - name: Install git-cliff
+        run: |
+          curl -sSL https://github.com/orhun/git-cliff/releases/download/v2.14.2/git-cliff-2.14.2-x86_64-unknown-linux-gnu.tar.gz | tar -xz -C /tmp
+          echo "/tmp/git-cliff-2.14.2" >> "$GITHUB_PATH"
+      - name: Generate changelog for this tag
+        run: git-cliff --latest --strip all --output RELEASE_NOTES.md
+      - uses: actions/download-artifact@v8
+        with:
+          path: artifacts
+          merge-multiple: true
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          # Tags with a pre-release suffix (vX.Y.Z-rc.1, ...) are published
+          # as pre-releases.
+          prerelease=()
+          if [[ "$TAG" == *-* ]]; then prerelease=(--prerelease); fi
+          gh release create "$TAG" artifacts/* \
+            --title "$TAG" \
+            --notes-file RELEASE_NOTES.md \
+            --verify-tag "${prerelease[@]}"

@@ -1,0 +1,63 @@
+# Copyright 2026 arthoolbox-c contributors
+# SPDX-License-Identifier: Apache-2.0
+
+name: CI (Linux)
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+jobs:
+  prek:
+    name: Git hooks (prek)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.x"
+      # Go is required by the addlicense hook (language: golang).
+      - uses: actions/setup-go@v7
+        with:
+          go-version: stable
+          cache: false # no go.sum in this repo: nothing to cache
+      # prek is pinned to a release tag for reproducible hook runs; bump
+      # PREK_VERSION deliberately.
+      - name: Install prek
+        env:
+          PREK_VERSION: v0.6.1
+        run: |
+          curl --proto '=https' --tlsv1.2 -LsSf \
+            "https://github.com/j178/prek/releases/download/${PREK_VERSION}/prek-installer.sh" | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Run all hooks on all files
+        run: prek run --all-files --show-diff-on-failure
+
+  build-test:
+    name: Build & test (GCC)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # TODO: once #26 lands, also pass
+      # -DATB_TESTING_GTEST_URL_HASH=SHA256=<hash of the v1.17.0 tarball>
+      # so the FetchContent download is integrity-checked.
+      - name: Configure (Debug, tests enabled)
+        run: >
+          cmake -S . -B build-debug
+          -DCMAKE_BUILD_TYPE=Debug
+          -DATB_ENABLE_TESTING=ON
+          -DATB_TESTING_GTEST_URL=https://github.com/google/googletest/archive/refs/tags/v1.17.0.tar.gz
+      - name: Build (Debug)
+        run: cmake --build build-debug
+      - name: Test (Debug)
+        run: ctest --test-dir build-debug --output-on-failure
+      # Tests only run in Debug: in Release (NDEBUG) gtest's
+      # EXPECT_DEBUG_DEATH executes its statement instead of expecting a
+      # death, and the death tests' nullptr-dereference statements crash the
+      # test binary (pre-existing on master). Release is therefore a
+      # compile-only check for now.
+      - name: Configure & build (Release, compile check)
+        run: |
+          cmake -S . -B build-release -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-release

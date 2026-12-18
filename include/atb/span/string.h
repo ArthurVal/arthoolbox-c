@@ -1,3 +1,8 @@
+/*
+ * Copyright 2026 arthoolbox-c contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 #pragma once
 
 #include "atb/export.h"
@@ -17,7 +22,10 @@ ATB_SPAN_VIEW_DECLARE(ATB_PUBLIC extern, atb_StrSpan, atb_StrView, char);
 
 /// Construct a StrView from a string literal (static initializer)
 #define atb_StrView_From_StrLiteral_INIT(str) \
-  { .data = str, .size = atb_Array_Size(str) - 1, }
+  {                                           \
+      .data = str,                            \
+      .size = atb_Array_Size(str) - 1,        \
+  }
 
 /// Construct a StrView from a string literal (compound literal)
 #define atb_StrView_From_StrLiteral(str) \
@@ -76,7 +84,7 @@ ATB_PUBLIC extern bool atb_StrView_EndsWith(struct atb_StrView str,
  * \param[out] where Optionally (when not NULL), set to where the \a substr has
  *                   been found inside \a str
  *
- * \returns bool True one success. False otherwise, \a where is left untouched.
+ * \returns bool True on success. False otherwise, \a where is left untouched.
  *
  * \pre IsValid(str)
  * \pre IsValid(substr)
@@ -93,7 +101,7 @@ ATB_PUBLIC extern bool atb_StrView_Find(struct atb_StrView str,
  * \param[out] where Optionally (when not NULL), set to where the \a substr has
  *                   been found inside \a str
  *
- * \returns bool True one success. False otherwise, \a where is left untouched.
+ * \returns bool True on success. False otherwise, \a where is left untouched.
  *
  * \pre IsValid(str)
  * \pre IsValid(substr)
@@ -111,7 +119,7 @@ ATB_PUBLIC extern bool atb_StrView_RFind(struct atb_StrView str,
  * \param[out] where Optionally (when not NULL), set to where the char has
  *                   been found inside \a str
  *
- * \returns bool True one success. False otherwise, \a where is left untouched.
+ * \returns bool True on success. False otherwise, \a where is left untouched.
  *
  * \pre IsValid(str)
  * \pre IsValid(pattern)
@@ -129,7 +137,7 @@ ATB_PUBLIC extern bool atb_StrView_Find_FirstOf(struct atb_StrView str,
  * \param[out] where Optionally (when not NULL), set to where the char has
  *                   been found inside \a str
  *
- * \returns bool True one success. False otherwise, \a where is left untouched.
+ * \returns bool True on success. False otherwise, \a where is left untouched.
  *
  * \pre IsValid(str)
  * \pre IsValid(pattern)
@@ -147,7 +155,7 @@ ATB_PUBLIC extern bool atb_StrView_Find_FirstNotOf(struct atb_StrView str,
  * \param[out] where Optionally (when not NULL), set to where the char has
  *                   been found inside \a str
  *
- * \returns bool True one success. False otherwise, \a where is left untouched.
+ * \returns bool True on success. False otherwise, \a where is left untouched.
  *
  * \pre IsValid(str)
  * \pre IsValid(pattern)
@@ -165,7 +173,7 @@ ATB_PUBLIC extern bool atb_StrView_Find_LastOf(struct atb_StrView str,
  * \param[out] where Optionally (when not NULL), set to where the char has
  *                   been found inside \a str
  *
- * \returns bool True one success. False otherwise, \a where is left untouched.
+ * \returns bool True on success. False otherwise, \a where is left untouched.
  *
  * \pre IsValid(str)
  * \pre IsValid(pattern)

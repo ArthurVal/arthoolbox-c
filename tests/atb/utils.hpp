@@ -1,3 +1,6 @@
+// Copyright 2026 arthoolbox-c contributors
+// SPDX-License-Identifier: Apache-2.0
+
 #pragma once
 
 #include <cstdio>
@@ -124,8 +127,8 @@ constexpr auto FormatTo(Sink &&sink, const NamedValue<T> &nv,
 }
 
 template <class T, class... Others>
-auto ToString(const NamedValue<T> &nv,
-              const NamedValue<Others> &...others) -> std::string {
+auto ToString(const NamedValue<T> &nv, const NamedValue<Others> &...others)
+    -> std::string {
   std::stringstream ss;
   return FormatTo(ss, nv, others...).str();
 }

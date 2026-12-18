@@ -1,3 +1,8 @@
+/*
+ * Copyright 2026 arthoolbox-c contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 #pragma once
 
 #include <stddef.h>
@@ -34,8 +39,7 @@ extern "C" {
 
 /// Binds \a FUNCTION and \a DATA to ANY callable.
 /// Can be used as Static Initializer
-#define ATB_INIT_BIND(FUNCTION, DATA) \
-  { .fn = (FUNCTION), .data = (void *)(DATA) }
+#define ATB_INIT_BIND(FUNCTION, DATA) {.fn = (FUNCTION), .data = (void *)(DATA)}
 
 /// Binds \a F and \a D to \a TYPE as a Compound litteral
 #define ATB_BIND_AS(TYPE, F, D) (TYPE) ATB_INIT_BIND(F, D)
@@ -43,7 +47,7 @@ extern "C" {
 /// Binds to the NULL/NULL function/data pair.
 #define K_ATB_INIT_BIND_NULL ATB_INIT_BIND(NULL, NULL)
 
-/// Create a NULL erems_Callable
+/// Create a NULL atb_Callable
 #define K_ATB_BIND_NULL_AS(TYPE) (TYPE) K_ATB_INIT_BIND_NULL
 
 /* IS_VALID ****************************************************************/
@@ -88,14 +92,14 @@ extern "C" {
 /*                                  UTILS                                  */
 /***************************************************************************/
 
-/// Functionnal helper use to evaluate \a DO in a boolean chain call (a && b &&
+/// Functional helper use to evaluate \a DO in a boolean chain call (a && b &&
 /// c && ...) ONLY WHEN \a PRED evaluates to TRUE (otherwise continue and skip
 
 /// \a DO). The result of evaluating \a DO is then use to continue or not the
 /// chain call.
 ///
 /// Example:
-/// bool succees = Foo(...)
+/// bool success = Foo(...)
 ///                && Bar(...)
 ///                && WHEN(i == 2, Baz(...)) // <= If Baz() returns false, stop
 ///                && Toto(...)
@@ -104,11 +108,11 @@ extern "C" {
 /// WARNING: \a DO is expected to evaluate to a BOOLEAN.
 #define ATB_WHEN(PRED, DO) (!(PRED) || (DO))
 
-/// Functionnal helper use to ALWAYS evaluate \a DO in a boolean chain
+/// Functional helper use to ALWAYS evaluate \a DO in a boolean chain
 /// call (a && b && c && ...) and then ALWAYS CONTINUE, ignoring the result of
 /// \a DO.
 ///
-/// This is usefull when \a DO doesn't evaluate to a boolean.
+/// This is useful when \a DO doesn't evaluate to a boolean.
 ///
 /// Example:
 /// void Baz(...);
@@ -119,11 +123,11 @@ extern "C" {
 ///                && ...;
 #define ATB_DO(DO) (DO, true)
 
-/// Functionnal helper use to ALWAYS evaluate \a DO in a boolean chain call (a
+/// Functional helper use to ALWAYS evaluate \a DO in a boolean chain call (a
 /// && b && c && ...) and then ALWAYS ENDS the chain, ignoring the result of \a
 /// DO.
 ///
-/// This is usefull when \a DO doesn't evaluate to a boolean.
+/// This is useful when \a DO doesn't evaluate to a boolean.
 ///
 /// Example:
 /// void Baz(...);
