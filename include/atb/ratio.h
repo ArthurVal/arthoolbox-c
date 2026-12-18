@@ -235,10 +235,12 @@ bool atb_Ratio_Div(struct atb_Ratio lhs, struct atb_Ratio rhs,
  *  \param[in] lhs, rhs Both ratios we wish to compare
  *  \param[out] dest The result of the comparison, if succeeded
  *
- *  \return True when the comparison succeeded (no overflows/underflows...).
- *          False otherwise, and dest is left unchanged. This includes
- *          comparing against a ratio with a zero numerator (rhs.num == 0):
- *          it would require inverting zero, which is undefined.
+ *  \return Always true: the comparison is done by cross-multiplying in 64
+ *          bits (lhs.num * rhs.den vs rhs.num * lhs.den), which can't
+ *          overflow. Zero numerators are compared normally (0/1 == 0/5).
+ *
+ *  \warning Having one of the inputs with a `.den = 0` is not checked and
+ *           doesn't trigger any error
  *
  *  \pre dest != NULL
  */
