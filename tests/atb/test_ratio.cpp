@@ -286,14 +286,14 @@ TEST(AtbRatioDeathTest, Reduce) {
 TEST(AtbRatioTest, Add) {
   atb_Ratio res;
 
-  // Nominal tests
+  // Nominal tests (results are reduced)
   res = {0, 0};
   EXPECT_TRUE(atb_Ratio_Add(atb_Ratio{1, 2}, atb_Ratio{1, 2}, &res));
-  EXPECT_EQ(res, (atb_Ratio{2, 2}));
+  EXPECT_EQ(res, (atb_Ratio{1, 1}));
 
   res = {0, 0};
   EXPECT_TRUE(atb_Ratio_Add(atb_Ratio{2, 4}, atb_Ratio{1, 2}, &res));
-  EXPECT_EQ(res, (atb_Ratio{8, 8}));
+  EXPECT_EQ(res, (atb_Ratio{1, 1}));
 
   res = {0, 0};
   EXPECT_TRUE(atb_Ratio_Add(atb_Ratio{3, 1}, atb_Ratio{1, 2}, &res));
@@ -323,7 +323,7 @@ TEST(AtbRatioTest, Add) {
 
   res = {10, 5};
   EXPECT_TRUE(atb_Ratio_Add(atb_Ratio{1, 2}, res, &res));
-  EXPECT_EQ(res, (atb_Ratio{25, 10}));
+  EXPECT_EQ(res, (atb_Ratio{5, 2}));
 
   res = {10, 5};
   EXPECT_FALSE(atb_Ratio_Add(atb_Ratio{k_max, 2}, res, &res));
@@ -340,7 +340,7 @@ TEST(AtbRatioTest, Add) {
 
   res = {1, 1};
   EXPECT_TRUE(atb_Ratio_Add(atb_Ratio{1, 1}, atb_Ratio{0, 10}, &res));
-  EXPECT_EQ(res, (atb_Ratio{10, 10}));
+  EXPECT_EQ(res, (atb_Ratio{1, 1}));
 
   res = {1, 1};
   EXPECT_FALSE(atb_Ratio_Add(atb_Ratio{1, k_max}, atb_Ratio{0, 10}, &res));
@@ -392,7 +392,7 @@ TEST(AtbRatioTest, Sub) {
 
   res = {10, 5};
   EXPECT_TRUE(atb_Ratio_Sub(res, atb_Ratio{1, 2}, &res));
-  EXPECT_EQ(res, (atb_Ratio{15, 10}));
+  EXPECT_EQ(res, (atb_Ratio{3, 2}));
 
   res = {10, 5};
   EXPECT_FALSE(atb_Ratio_Sub(atb_Ratio{k_max, k_max}, res, &res));
@@ -409,7 +409,7 @@ TEST(AtbRatioTest, Sub) {
 
   res = {1, 1};
   EXPECT_TRUE(atb_Ratio_Sub(atb_Ratio{1, 1}, atb_Ratio{0, 10}, &res));
-  EXPECT_EQ(res, (atb_Ratio{10, 10}));
+  EXPECT_EQ(res, (atb_Ratio{1, 1}));
 
   res = {1, 1};
   EXPECT_FALSE(atb_Ratio_Sub(atb_Ratio{1, k_max}, atb_Ratio{0, 10}, &res));
@@ -435,7 +435,7 @@ TEST(AtbRatioTest, Mul) {
 
   res = {0, 0};
   EXPECT_TRUE(atb_Ratio_Mul({2, 4}, {1, 2}, &res));
-  EXPECT_EQ(res, (atb_Ratio{2, 8}));
+  EXPECT_EQ(res, (atb_Ratio{1, 4}));
 
   res = {0, 0};
   EXPECT_TRUE(atb_Ratio_Mul({3, 1}, {1, 2}, &res));
@@ -461,7 +461,7 @@ TEST(AtbRatioTest, Mul) {
 
   res = {10, 5};
   EXPECT_TRUE(atb_Ratio_Mul(res, atb_Ratio{1, 2}, &res));
-  EXPECT_EQ(res, (atb_Ratio{10, 10}));
+  EXPECT_EQ(res, (atb_Ratio{1, 1}));
 
   res = {10, 5};
   EXPECT_FALSE(atb_Ratio_Mul(atb_Ratio{k_max, k_max}, res, &res));
@@ -500,11 +500,11 @@ TEST(AtbRatioTest, Div) {
   // Nominal tests
   res = {0, 0};
   EXPECT_TRUE(atb_Ratio_Div({1, 2}, {1, 2}, &res));
-  EXPECT_EQ(res, (atb_Ratio{2, 2}));
+  EXPECT_EQ(res, (atb_Ratio{1, 1}));
 
   res = {0, 0};
   EXPECT_TRUE(atb_Ratio_Div({2, 4}, {1, 2}, &res));
-  EXPECT_EQ(res, (atb_Ratio{4, 4}));
+  EXPECT_EQ(res, (atb_Ratio{1, 1}));
 
   res = {0, 0};
   EXPECT_TRUE(atb_Ratio_Div({3, 1}, {1, 2}, &res));
@@ -530,7 +530,7 @@ TEST(AtbRatioTest, Div) {
 
   res = {10, 5};
   EXPECT_TRUE(atb_Ratio_Div(res, atb_Ratio{1, 2}, &res));
-  EXPECT_EQ(res, (atb_Ratio{20, 5}));
+  EXPECT_EQ(res, (atb_Ratio{4, 1}));
 
   res = {10, 5};
   EXPECT_FALSE(atb_Ratio_Div(atb_Ratio{k_max, k_max}, res, &res));
@@ -561,6 +561,53 @@ TEST(AtbRatioDeathTest, Div) {
   EXPECT_DEBUG_DEATH(
       atb_Ratio_Div(atb_Ratio{2, 1}, atb_Ratio{2, k_max}, nullptr),
       "dest != NULL");
+}
+
+TEST(AtbRatioTest, ReducedResults) {
+  atb_Ratio res;
+
+  // Add/Sub/Mul/Div store reduced (normalized) results
+  res = {0, 0};
+  EXPECT_TRUE(atb_Ratio_Add(atb_Ratio{1, 2}, atb_Ratio{1, 2}, &res));
+  EXPECT_EQ(res, (atb_Ratio{1, 1}));
+
+  res = {0, 0};
+  EXPECT_TRUE(atb_Ratio_Sub(atb_Ratio{3, 4}, atb_Ratio{1, 4}, &res));
+  EXPECT_EQ(res, (atb_Ratio{1, 2}));
+
+  res = {0, 0};
+  EXPECT_TRUE(atb_Ratio_Mul(atb_Ratio{2, 4}, atb_Ratio{1, 2}, &res));
+  EXPECT_EQ(res, (atb_Ratio{1, 4}));
+
+  res = {0, 0};
+  EXPECT_TRUE(atb_Ratio_Div(atb_Ratio{1, 2}, atb_Ratio{1, 2}, &res));
+  EXPECT_EQ(res, (atb_Ratio{1, 1}));
+}
+
+TEST(AtbRatioTest, RepeatedOperationsDontOverflowPrematurely) {
+  // Adding then subtracting the same ratio keeps the mathematical value
+  // bounded (1/2), so the representation must stay reduced and never
+  // overflow, no matter how many times the operation is repeated.
+  {
+    atb_Ratio acc{1, 2};
+    for (int i = 0; i < 1000; ++i) {
+      ASSERT_TRUE(atb_Ratio_Add(acc, atb_Ratio{1, 3}, &acc));
+      EXPECT_EQ(acc, (atb_Ratio{5, 6}));
+      ASSERT_TRUE(atb_Ratio_Sub(acc, atb_Ratio{1, 3}, &acc));
+      EXPECT_EQ(acc, (atb_Ratio{1, 2}));
+    }
+  }
+
+  // Same idea with Mul: multiplying by 2/3 then 3/2 keeps the value at 1.
+  {
+    atb_Ratio acc{1, 1};
+    for (int i = 0; i < 1000; ++i) {
+      ASSERT_TRUE(atb_Ratio_Mul(acc, atb_Ratio{2, 3}, &acc));
+      EXPECT_EQ(acc, (atb_Ratio{2, 3}));
+      ASSERT_TRUE(atb_Ratio_Mul(acc, atb_Ratio{3, 2}, &acc));
+      EXPECT_EQ(acc, (atb_Ratio{1, 1}));
+    }
+  }
 }
 
 TEST(AtbRatioTest, Comparisons) {
