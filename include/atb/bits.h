@@ -41,27 +41,32 @@ static inline bool atb_Bits_HasAny(uint64_t value, uint64_t mask) {
 
 /**
  *  \brief Set all bits present in \a mask to 1 inside \a value.
+ *
+ *  \note The operation is computed in 'uint64_t' (so that narrow masks do
+ *        not clobber the upper bits of wider values) and the result is
+ *        implicitly converted back to the type of \a value on assignment,
+ *        which truncates it exactly like an explicit cast would.  This
+ *        avoids the GNU '__typeof__' extension.
  */
-#define ATB_BITS_Set(value, mask)                                       \
-  do {                                                                  \
-    (value) = (__typeof__(value))((value) | (__typeof__(value))(mask)); \
+#define ATB_BITS_Set(value, mask)                     \
+  do {                                                \
+    (value) = (uint64_t)((value) | (uint64_t)(mask)); \
   } while (0)
 
 /**
  *  \brief Clear (set to 0) all bits present in \a mask inside \a value.
  */
-#define ATB_BITS_Clear(value, mask)                                            \
-  do {                                                                         \
-    (value) =                                                                  \
-        (__typeof__(value))((value) & (__typeof__(value))(~(uint64_t)(mask))); \
+#define ATB_BITS_Clear(value, mask)                    \
+  do {                                                 \
+    (value) = (uint64_t)((value) & ~(uint64_t)(mask)); \
   } while (0)
 
 /**
  *  \brief Toggle (XOR) all bits present in \a mask inside \a value.
  */
-#define ATB_BITS_Toggle(value, mask)                                    \
-  do {                                                                  \
-    (value) = (__typeof__(value))((value) ^ (__typeof__(value))(mask)); \
+#define ATB_BITS_Toggle(value, mask)                  \
+  do {                                                \
+    (value) = (uint64_t)((value) ^ (uint64_t)(mask)); \
   } while (0)
 
 #if defined(__cplusplus)

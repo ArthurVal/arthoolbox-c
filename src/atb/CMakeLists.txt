@@ -52,6 +52,10 @@ set_target_properties(${PROJECT_NAME} PROPERTIES
   VERSION ${PROJECT_VERSION}
   SOVERSION ${PROJECT_VERSION_MAJOR}
   COMPATIBLE_INTERFACE_STRING ${PROJECT_VERSION_MAJOR}
+  # Compile the library as strict C11 (no GNU extensions): the public
+  # headers must not rely on GNU extensions such as ', ##__VA_ARGS__' or
+  # '__typeof__'.
+  C_EXTENSIONS OFF
 )
 
 if(${PROJECT_PREFIX}_ENABLE_INSTALL)

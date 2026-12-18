@@ -4,6 +4,8 @@
 #include <stdbool.h>
 #include <stddef.h> /* NULL */
 
+#include "internal/macro.h" /* ATB_INTERNAL_TYPEOF */
+
 #if defined(__cplusplus)
 extern "C" {
 #endif
@@ -275,13 +277,20 @@ static inline void atb_List_Pop(struct atb_List *const node);
  *  \note This ForEach function iterates over all nodes EXCEPT the list_head
  *  \note Complexity: O(n)
  *  \note Use the parent data struct as iterator
+ *
+ *  \note The parent type is recovered from \a entry_it with
+ *        ATB_INTERNAL_TYPEOF: C23 'typeof' when available, otherwise the
+ *        GNU '__typeof__' alternate keyword (accepted by GCC/Clang even in
+ *        strict '-std=c11'/'-std=c++17' mode).  Recovering the type without
+ *        any 'typeof' is not possible in C11/C++17 without changing this
+ *        macro's signature.
  */
-#define atb_List_ForEachEntry(entry_it, member, list_head)                     \
-  for ((entry_it) =                                                            \
-           atb_List_Entry((list_head)->next, __typeof__(*(entry_it)), member); \
-       (&(entry_it)->member) != (list_head);                                   \
-       (entry_it) = atb_List_Entry((entry_it)->member.next,                    \
-                                   __typeof__(*(entry_it)), member))
+#define atb_List_ForEachEntry(entry_it, member, list_head)                    \
+  for ((entry_it) = atb_List_Entry((list_head)->next,                         \
+                                   ATB_INTERNAL_TYPEOF(*(entry_it)), member); \
+       (&(entry_it)->member) != (list_head);                                  \
+       (entry_it) = atb_List_Entry((entry_it)->member.next,                   \
+                                   ATB_INTERNAL_TYPEOF(*(entry_it)), member))
 
 /**
  *  \brief Backward iterate (using ->prev) over the double linked list
