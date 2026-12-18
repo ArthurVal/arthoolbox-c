@@ -147,7 +147,10 @@ double atb_Ratio_Tof64(struct atb_Ratio ratio) ATB_PUBLIC;
 /**
  *  \brief Safely apply the given \a ratio to \a value
  *
- *  \note Prevent overflows/underflows
+ *  \note The result is computed as floor(value * ratio.num / ratio.den)
+ *        (multiply-first, like atb_Ratio_APPLY). The computation is exact:
+ *        intermediate results never overflow, so the returned value does not
+ *        depend on the order of the operations.
  *
  *  \param[in] ratio Ratio we wish to aplly
  *  \param[in] value Value we wish to transform using ratio
@@ -156,8 +159,10 @@ double atb_Ratio_Tof64(struct atb_Ratio ratio) ATB_PUBLIC;
  *  \pre ratio.den != 0
  *  \pre dest != NULL
  *
- *  \return bool True applying the ratio succeed. False when an
- *          overflows/underflows occured, with dest left unchanged.
+ *  \return bool True when applying the ratio succeed, i.e. when the exact
+ *          result floor(value * ratio.num / ratio.den) fits in the
+ *          destination type. False when this true result overflows the
+ *          destination type, with dest left unchanged.
  */
 bool atb_Ratio_Apply_u64(struct atb_Ratio ratio, uint64_t value,
                          uint64_t *const dest) ATB_PUBLIC;

@@ -64,16 +64,33 @@ bool atb_Ratio_Apply_u64(struct atb_Ratio ratio, uint64_t value,
   assert(ratio.den != 0);
   assert(dest != NULL);
 
-  bool success = true;
+  /* Compute floor(value * num / den) exactly (multiply-first semantics, like
+   * atb_Ratio_APPLY) and return false iff this true result overflows uint64_t.
+   *
+   * The ratio is first reduced by g = gcd(num, den), giving num/den == n/d
+   * with gcd(n, d) == 1. Writing value = q * d + r (q = value / d,
+   * r = value % d), the true result decomposes as:
+   *
+   *   floor(value * n / d) = q * n + floor(r * n / d)
+   *
+   * r * n always fits in uint64_t (r < d <= UINT32_MAX and n <= UINT32_MAX,
+   * so r * n < 2^64). q * n and the final addition are performed with the
+   * _Safely helpers: whenever one of them overflows, the true result is
+   * greater than that intermediate value and therefore also overflows
+   * uint64_t -- so the failure report is exact (no wrong value, no masked
+   * overflow). */
+  const atb_Ratio_elem_t gcd = Ratio_FindGCD(ratio.num, ratio.den);
+  const uint64_t num = ratio.num / gcd;
+  const uint64_t den = ratio.den / gcd;
+  const uint64_t quot = value / den;
+  const uint64_t rem = value % den;
 
-  if (atb_Mul_Safely_u64(value, ratio.num, &(value))) {
-    value /= ratio.den;
-  } else {
-    success = atb_Mul_Safely_u64(value / ratio.den, ratio.num, &(value));
-  }
+  uint64_t result = 0;
+  bool success = atb_Mul_Safely_u64(quot, num, &result) &&
+                 atb_Add_Safely_u64(result, (rem * num) / den, &result);
 
   if (success) {
-    *dest = value;
+    *dest = result;
   }
 
   return success;
@@ -84,16 +101,15 @@ bool atb_Ratio_Apply_u32(struct atb_Ratio ratio, uint32_t value,
   assert(ratio.den != 0);
   assert(dest != NULL);
 
-  bool success = true;
-
-  if (atb_Mul_Safely_u32(value, ratio.num, &(value))) {
-    value /= ratio.den;
-  } else {
-    success = atb_Mul_Safely_u32(value / ratio.den, ratio.num, &(value));
-  }
+  /* Compute floor(value * num / den) exactly (multiply-first semantics, like
+   * atb_Ratio_APPLY). The multiplication is carried out in uint64_t, where
+   * (uint64_t)value * num always fits (two 32-bit operands), so only the
+   * final result can overflow the destination type. */
+  const uint64_t result = ((uint64_t)value * ratio.num) / ratio.den;
+  const bool success = (result <= UINT32_MAX);
 
   if (success) {
-    *dest = value;
+    *dest = (uint32_t)result;
   }
 
   return success;
