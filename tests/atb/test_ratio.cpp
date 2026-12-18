@@ -18,22 +18,6 @@ TEST(AtbRatioDeathTest, Tof) {
   EXPECT_DEBUG_DEATH(atb_Ratio_Tof64(atb_Ratio{1, 0}), "ratio.den != 0");
 }
 
-template <class T>
-constexpr auto Ratio_Apply(atb_Ratio r, T v, T *const dest) -> bool {
-  if constexpr (std::is_same_v<T, int8_t>) {
-    return atb_Ratio_Apply_i8(r, v, dest);
-  } else if constexpr (std::is_same_v<T, int16_t>) {
-    return atb_Ratio_Apply_i16(r, v, dest);
-  } else if constexpr (std::is_same_v<T, int32_t>) {
-    return atb_Ratio_Apply_i32(r, v, dest);
-  } else if constexpr (std::is_same_v<T, int64_t>) {
-    return atb_Ratio_Apply_i64(r, v, dest);
-  } else {
-    static_assert(sizeof(T) == 0, "Unkown type T");
-    return false;
-  }
-}
-
 TEST(AtbRatioTest, APPLY) {
   EXPECT_EQ((atb_Ratio_APPLY((atb_Ratio{2, 1}), 10)), 20);
   EXPECT_EQ((atb_Ratio_APPLY((atb_Ratio{1, 2}), 10)), 5);
