@@ -93,7 +93,7 @@ cmake_print_variables(${PROJECT_PREFIX}_ENABLE_TESTING)
 # ENABLE_INSTALL ##############################################################
 option(${PROJECT_PREFIX}_ENABLE_INSTALL
   "Generate install target for \"${PROJECT_PREFIX}\""
-  ${ATB_IS_TOP_LEVEL}
+  ${${PROJECT_PREFIX}_IS_TOP_LEVEL}
 )
 cmake_print_variables(${PROJECT_PREFIX}_ENABLE_INSTALL)
 
