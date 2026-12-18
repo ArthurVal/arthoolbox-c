@@ -109,6 +109,48 @@ TEST(AtbRatioTest, APPLY) {
     v = std::numeric_limits<decltype(v)>::max();
     EXPECT_FALSE(atb_Ratio_Apply_u64({3, 2}, 12297829382473034411ULL, &(v)));
     EXPECT_EQ(v, std::numeric_limits<decltype(v)>::max());
+
+    // Largest value whose result still fits: floor(value * 3 / 2) ==
+    // UINT64_MAX exactly.
+    v = 0;
+    EXPECT_TRUE(atb_Ratio_Apply_u64({3, 2}, 12297829382473034410ULL, &(v)));
+    EXPECT_EQ(v, std::numeric_limits<decltype(v)>::max());
+
+    // Non-reduced ratios must behave exactly like their reduced form.
+    v = std::numeric_limits<decltype(v)>::max();
+    EXPECT_TRUE(atb_Ratio_Apply_u64(
+        {6, 8}, std::numeric_limits<decltype(v)>::max(), &(v)));
+    EXPECT_EQ(v, 13835058055282163711ULL);
+
+    v = std::numeric_limits<decltype(v)>::max();
+    EXPECT_FALSE(atb_Ratio_Apply_u64({6, 4}, 12297829382473034411ULL, &(v)));
+    EXPECT_EQ(v, std::numeric_limits<decltype(v)>::max());
+
+    // num/den near UINT32_MAX with value == UINT64_MAX.
+    v = 0;
+    EXPECT_TRUE(atb_Ratio_Apply_u64(
+        {k_max, k_max}, std::numeric_limits<decltype(v)>::max(), &(v)));
+    EXPECT_EQ(v, std::numeric_limits<decltype(v)>::max());
+
+    v = 0;
+    EXPECT_TRUE(atb_Ratio_Apply_u64(
+        {k_max - 1, k_max}, std::numeric_limits<decltype(v)>::max(), &(v)));
+    EXPECT_EQ(v, 18446744069414584318ULL);
+
+    v = 0;
+    EXPECT_FALSE(atb_Ratio_Apply_u64(
+        {k_max, k_max - 1}, std::numeric_limits<decltype(v)>::max(), &(v)));
+    EXPECT_EQ(v, 0);
+
+    // num == 0 and value == 0 always yield 0, whatever the other operand.
+    v = std::numeric_limits<decltype(v)>::max();
+    EXPECT_TRUE(atb_Ratio_Apply_u64(
+        {0, k_max}, std::numeric_limits<decltype(v)>::max(), &(v)));
+    EXPECT_EQ(v, 0);
+
+    v = std::numeric_limits<decltype(v)>::max();
+    EXPECT_TRUE(atb_Ratio_Apply_u64({k_max, 1}, 0, &(v)));
+    EXPECT_EQ(v, 0);
   }
 
   {

@@ -67,21 +67,19 @@ bool atb_Ratio_Apply_u64(struct atb_Ratio ratio, uint64_t value,
   /* Compute floor(value * num / den) exactly (multiply-first semantics, like
    * atb_Ratio_APPLY) and return false iff this true result overflows uint64_t.
    *
-   * The ratio is first reduced by g = gcd(num, den), giving num/den == n/d
-   * with gcd(n, d) == 1. Writing value = q * d + r (q = value / d,
-   * r = value % d), the true result decomposes as:
+   * Writing value = q * den + r (q = value / den, r = value % den), the true
+   * result decomposes as:
    *
-   *   floor(value * n / d) = q * n + floor(r * n / d)
+   *   floor(value * num / den) = q * num + floor(r * num / den)
    *
-   * r * n always fits in uint64_t (r < d <= UINT32_MAX and n <= UINT32_MAX,
-   * so r * n < 2^64). q * n and the final addition are performed with the
-   * _Safely helpers: whenever one of them overflows, the true result is
-   * greater than that intermediate value and therefore also overflows
-   * uint64_t -- so the failure report is exact (no wrong value, no masked
-   * overflow). */
-  const atb_Ratio_elem_t gcd = Ratio_FindGCD(ratio.num, ratio.den);
-  const uint64_t num = ratio.num / gcd;
-  const uint64_t den = ratio.den / gcd;
+   * r * num always fits in uint64_t (r < den <= UINT32_MAX and
+   * num <= UINT32_MAX, so r * num < 2^64). q * num and the final addition are
+   * performed with the _Safely helpers: whenever one of them overflows, the
+   * true result is greater than or equal to that intermediate value and
+   * therefore also overflows uint64_t -- so the failure report is exact (no
+   * wrong value, no masked overflow). No GCD pre-reduction is needed. */
+  const uint64_t num = ratio.num;
+  const uint64_t den = ratio.den;
   const uint64_t quot = value / den;
   const uint64_t rem = value % den;
 
