@@ -461,6 +461,56 @@ TEST(AtbStringTest, ToIntSigned) {
   }
 }
 
+TEST(AtbStringTest, SignedNonDecimalRoundTrip) {
+  /*
+   * Documents the signed non-decimal round-trip asymmetry described in the
+   * atb_String_ToInt_i() note (atb/string.h): in non-decimal bases,
+   * FromInt_i() emits the two's-complement unsigned bit pattern of negative
+   * values, which ToInt_i() rejects with VALUE_TOO_LARGE (the pattern
+   * denotes a magnitude > INTMAX_MAX). ToInt_u() parses it back.
+   */
+  char str[80];
+  const atb_StrSpan dest = atb_AnySpan_From_Array(str);
+  atb_Error err;
+  atb_StrSpan remaining = K_ATB_ANYSPAN_INVALID;
+
+  // Decimal: signed round-trip through ToInt_i works ('-' emitted & parsed)
+  std::fill(std::begin(str), std::end(str), '\0');
+  EXPECT_TRUE(atb_String_FromInt_i(-1, K_ATB_INT_DEC, dest, &remaining, &err))
+      << err;
+  const size_t dec_width = atb_String_IntWidth_i(-1, K_ATB_INT_DEC);
+  intmax_t ival = 0;
+  EXPECT_TRUE(atb_String_ToInt_i(atb_StrView_From(str, dec_width),
+                                 K_ATB_INT_DEC, &ival, nullptr, &err))
+      << err;
+  EXPECT_EQ(ival, -1);
+
+  // Non-decimal (hex): FromInt_i(-1) emits the two's-complement pattern
+  std::fill(std::begin(str), std::end(str), '\0');
+  EXPECT_TRUE(atb_String_FromInt_i(-1, K_ATB_INT_HEX, dest, &remaining, &err))
+      << err;
+  const size_t hex_width = atb_String_IntWidth_i(-1, K_ATB_INT_HEX);
+  const atb_StrView hex_pattern = atb_StrView_From(str, hex_width);
+  EXPECT_EQ(hex_width, sizeof(uintmax_t) * 2u);
+  EXPECT_THAT(ToSv(hex_pattern), testing::Each('F'));
+
+  // ToInt_i rejects the pattern: magnitude overflows intmax_t
+  ival = 77;
+  EXPECT_FALSE(
+      atb_String_ToInt_i(hex_pattern, K_ATB_INT_HEX, &ival, nullptr, &err));
+  EXPECT_EQ(ival, 77);
+  EXPECT_EQ(err, (atb_Error{K_ATB_ERROR_GENERIC,
+                            K_ATB_ERROR_GENERIC_VALUE_TOO_LARGE}));
+
+  // ToInt_u parses it back; bit-casting restores the original negative value
+  uintmax_t uval = 0;
+  EXPECT_TRUE(
+      atb_String_ToInt_u(hex_pattern, K_ATB_INT_HEX, &uval, nullptr, &err))
+      << err;
+  EXPECT_EQ(uval, std::numeric_limits<uintmax_t>::max());
+  EXPECT_EQ(static_cast<intmax_t>(uval), -1);
+}
+
 /*****************************************************************************/
 /*                           Cursor Append Helpers                           */
 /*****************************************************************************/
