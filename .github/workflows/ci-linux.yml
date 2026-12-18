@@ -1,0 +1,55 @@
+# Copyright 2026 arthoolbox-c contributors
+# SPDX-License-Identifier: Apache-2.0
+
+name: CI (Linux)
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+jobs:
+  prek:
+    name: Git hooks (prek)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      # Go is required by the addlicense hook (language: golang).
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+      - name: Install prek
+        run: |
+          curl --proto '=https' --tlsv1.2 -LsSf \
+            https://github.com/j178/prek/releases/latest/download/prek-installer.sh | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Run all hooks on all files
+        run: prek run --all-files --show-diff-on-failure
+
+  build-test:
+    name: Build & test (GCC)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure (Debug, tests enabled)
+        run: >
+          cmake -S . -B build-debug
+          -DCMAKE_BUILD_TYPE=Debug
+          -DATB_ENABLE_TESTING=ON
+          -DATB_TESTING_GTEST_URL=https://github.com/google/googletest/archive/refs/tags/v1.17.0.tar.gz
+      - name: Build (Debug)
+        run: cmake --build build-debug
+      - name: Test (Debug)
+        run: ctest --test-dir build-debug --output-on-failure
+      # Tests only run in Debug: in Release (NDEBUG) gtest's
+      # EXPECT_DEBUG_DEATH executes its statement instead of expecting a
+      # death, and the death tests' nullptr-dereference statements crash the
+      # test binary (pre-existing on master). Release is therefore a
+      # compile-only check for now.
+      - name: Configure & build (Release, compile check)
+        run: |
+          cmake -S . -B build-release -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-release

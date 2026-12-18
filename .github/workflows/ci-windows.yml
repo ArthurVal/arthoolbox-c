@@ -1,0 +1,31 @@
+# Copyright 2026 arthoolbox-c contributors
+# SPDX-License-Identifier: Apache-2.0
+
+name: CI (Windows)
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+jobs:
+  build-test:
+    name: Build & test (MSVC)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      # NOTE: this job is expected to fail until the open MSVC portability
+      # work merges: the errno-based ATB_ERROR_GENERIC enum (issue #9), the
+      # GNU extensions used in public headers (issue #11) and the POSIX
+      # nanosleep() dependency in src/atb/time.c. It is kept in the matrix
+      # so the remaining work is visible; it turns green as those land.
+      - name: Configure (Debug, tests enabled)
+        run: >
+          cmake -S . -B build-debug
+          -DCMAKE_BUILD_TYPE=Debug
+          -DATB_ENABLE_TESTING=ON
+          -DATB_TESTING_GTEST_URL=https://github.com/google/googletest/archive/refs/tags/v1.17.0.tar.gz
+      - name: Build (Debug)
+        run: cmake --build build-debug --config Debug
+      - name: Test (Debug)
+        run: ctest --test-dir build-debug -C Debug --output-on-failure
