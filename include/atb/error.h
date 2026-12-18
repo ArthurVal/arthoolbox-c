@@ -32,8 +32,7 @@ static_assert(sizeof(struct atb_Error) == sizeof(uint64_t), "");
 /* Cast the category to 'unsigned' so that it matches the %#.2X specifier
  * (uint8_t would otherwise be promoted to 'int'), and the code to 'int32_t' so
  * that it matches PRId32. */
-#define ATB_FMT_VA_ARG_ERROR(err)                                              \
-  (unsigned)(err).category, (int32_t)(err).code
+#define ATB_FMT_VA_ARG_ERROR(err) (unsigned)(err).category, (int32_t)(err).code
 
 /* Constant ****************************************************************/
 
