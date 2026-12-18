@@ -677,6 +677,13 @@ TEST(AtbRatioTest, Comparisons) {
     cmp = 20;
     EXPECT_TRUE(atb_Ratio_Compare(lhs, rhs, &cmp));
     EXPECT_EQ(expected, cmp);
+
+    EXPECT_EQ(expected == K_ATB_CMP_EQUAL, atb_Ratio_Eq(lhs, rhs));
+    EXPECT_EQ(expected != K_ATB_CMP_EQUAL, atb_Ratio_Ne(lhs, rhs));
+    EXPECT_EQ(expected != K_ATB_CMP_GREATER, atb_Ratio_Le(lhs, rhs));
+    EXPECT_EQ(expected == K_ATB_CMP_LESS, atb_Ratio_Lt(lhs, rhs));
+    EXPECT_EQ(expected != K_ATB_CMP_LESS, atb_Ratio_Ge(lhs, rhs));
+    EXPECT_EQ(expected == K_ATB_CMP_GREATER, atb_Ratio_Gt(lhs, rhs));
   }
 
   // TESTS ZERO NUMERATORS: comparing against zero is well defined (it doesn't
