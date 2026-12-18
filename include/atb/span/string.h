@@ -1,5 +1,7 @@
 #pragma once
 
+#include <limits.h> /* INT_MAX */
+
 #include "atb/export.h"
 #include "atb/span.h"
 
@@ -8,7 +10,11 @@ extern "C" {
 #endif
 
 #define K_ATB_FMT_STRSPAN "%.*s"
-#define ATB_FMT_VA_ARG_STRSPAN(span) (int)(span).size, (span).data
+/* Clamp the precision to INT_MAX so that it can never become negative
+ * (a negative precision is UB in printf) when (span).size > INT_MAX.
+ * \warning Arguments SHOULDN'T have any side effect */
+#define ATB_FMT_VA_ARG_STRSPAN(span) \
+  (int)((span).size > INT_MAX ? INT_MAX : (span).size), (span).data
 
 #define K_ATB_FMT_STRSPAN_QUOTED "\"" K_ATB_FMT_STRSPAN "\""
 #define ATB_FMT_VA_ARG_STRSPAN_QUOTED(span) ATB_FMT_VA_ARG_STRSPAN(span)
