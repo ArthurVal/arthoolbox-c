@@ -77,6 +77,16 @@ TEST_F(AtbAllocatorTest, Alloc) {
   EXPECT_EQ(atb_Allocator_Alloc(mock.Itf(), orig, 42, &err), nullptr);
   EXPECT_EQ(atb_Allocator_Alloc(mock.Itf(), orig, 42, &err),
             reinterpret_cast<void *>(0x43));
+
+  // size == 0 is rejected before calling self->Alloc
+  EXPECT_CALL(mock, Alloc(testing::_, 0, testing::_)).Times(0);
+
+  err = {0, 0};
+  EXPECT_EQ(atb_Allocator_Alloc(mock.Itf(), orig, 0, &err), nullptr);
+  EXPECT_EQ(err, (atb_Error{
+                     .category = K_ATB_ERROR_GENERIC,
+                     .code = K_ATB_ERROR_GENERIC_INVALID_ARGUMENT,
+                 }));
 }
 
 TEST_F(AtbAllocatorDeathTest, Release) {

@@ -4,13 +4,19 @@
 
 static void *DefaultAllocator_Alloc(void *data, void *orig, size_t size,
                                     struct atb_Error *const err) {
-  data = realloc(orig, size);
+  (void)data;
 
-  if (data == NULL) {
+  if (size == 0u) {
+    atb_GenericError_Set(err, K_ATB_ERROR_GENERIC_INVALID_ARGUMENT);
+    return NULL;
+  }
+
+  void *const mem = realloc(orig, size);
+  if (mem == NULL) {
     atb_GenericError_Set(err, K_ATB_ERROR_GENERIC_NOT_ENOUGH_MEMORY);
   }
 
-  return data;
+  return mem;
 }
 
 static bool DefaultAllocator_Release(void *data, void *mem,
