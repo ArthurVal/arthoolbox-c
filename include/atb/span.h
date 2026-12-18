@@ -8,6 +8,7 @@
 
 #include "atb/array.h"
 #include "atb/compare.h"
+#include "internal/macro.h" /* ATB_INTERNAL_SEMICOLON_NEEDED_HERE */
 
 #if defined(__cplusplus)
 extern "C" {
@@ -348,7 +349,7 @@ typedef struct atb_View_Copy_Opt {
     return true;                                                          \
   }                                                                       \
                                                                           \
-  static_assert(true, "SEMI-COLON NEEDED HERE")
+  ATB_INTERNAL_SEMICOLON_NEEDED_HERE
 
 #define ATB_SPAN_VIEW_DEFINE(SPECIFIER, SPAN, VIEW, T) \
   ATB_SPAN_VIEW_DEFINE_EXT(SPECIFIER, SPAN, VIEW, T, ATB_CMP_PRIM)

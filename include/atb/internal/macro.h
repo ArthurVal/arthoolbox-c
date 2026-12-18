@@ -1,5 +1,7 @@
 #pragma once
 
+#include <assert.h> /* static_assert() */
+
 #define ATB_INTERNAL_ARGN_200                                                 \
   200, 199, 198, 197, 196, 195, 194, 193, 192, 191, 190, 189, 188, 187, 186,  \
       185, 184, 183, 182, 181, 180, 179, 178, 177, 176, 175, 174, 173, 172,   \
@@ -159,3 +161,9 @@
 #else
 #  define ATB_INTERNAL_TYPEOF(x) __typeof__(x)
 #endif
+
+/// Consumes the trailing semi-colon terminating a macro invocation whose
+/// last element is a function definition (function definitions need no ';').
+/// Produces a clear diagnostic when the semi-colon is missing.
+#define ATB_INTERNAL_SEMICOLON_NEEDED_HERE \
+  static_assert(true, "SEMI-COLON NEEDED HERE")
