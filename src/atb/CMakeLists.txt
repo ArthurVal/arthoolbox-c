@@ -44,6 +44,9 @@ target_compile_definitions(${PROJECT_NAME}
     $<$<STREQUAL:$<TARGET_PROPERTY:${PROJECT_NAME},TYPE>,SHARED_LIBRARY>:${PROJECT_PREFIX}_IS_SHARED>
   PRIVATE
     ${PROJECT_PREFIX}_DO_EXPORT
+    # Strict C11 (C_EXTENSIONS OFF below) makes glibc hide POSIX APIs such as
+    # nanosleep() (used by time.c): request POSIX.1-2008 explicitly.
+    _POSIX_C_SOURCE=200809L
 )
 
 set_target_properties(${PROJECT_NAME} PROPERTIES
