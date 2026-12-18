@@ -78,11 +78,16 @@ ATB_PUBLIC bool atb_String_GetIntBase(struct atb_StrView str,
  * \param[in] value Integer value to measure.
  * \param[in] base Radix in [2, 36], or K_ATB_INT_AUTO (treated as base 10).
  *
- * \return size_t Number of characters required (always >= 1).
+ * \return size_t Number of characters required (always >= 1 for a valid
+ *         \a base), or 0 when \a base is invalid.
  *
  * \note A leading `'-'` is counted only when \a value < 0 and \a base is
  *       K_ATB_INT_DEC (or K_ATB_INT_AUTO). Non-decimal bases format the
  *       two's-complement unsigned bit pattern.
+ *
+ * \note The \a base precondition is also checked at runtime (not only via
+ *       assert): an invalid base returns 0 instead of looping forever or
+ *       causing out-of-bounds writes in release (NDEBUG) builds.
  *
  * \pre (base == K_ATB_INT_AUTO) || ((2 <= base) && (base <= 36))
  */
@@ -101,6 +106,7 @@ ATB_PUBLIC size_t atb_String_IntWidth_i(intmax_t value, int base);
  * \param[out] remaining Optional. Set to the unused tail of \a dest after
  *                       writing the formatted digits.
  * \param[out] err Optional. Error set on failure:
+ *                 - K_ATB_ERROR_GENERIC_INVALID_ARGUMENT: \a base is invalid.
  *                 - K_ATB_ERROR_GENERIC_VALUE_TOO_LARGE: \a dest.size is
  *                   smaller than atb_String_IntWidth_[u|i](value, base).
  *
@@ -151,7 +157,8 @@ ATB_PUBLIC bool atb_String_FromInt_i(intmax_t value, int base,
  *                         trailing non-digit character fails with
  *                         K_ATB_ERROR_GENERIC_ARGUMENT_OUT_OF_DOMAIN.
  * \param[out] err Optional. Error set on failure:
- *                 - K_ATB_ERROR_GENERIC_INVALID_ARGUMENT: \a str is empty.
+ *                 - K_ATB_ERROR_GENERIC_INVALID_ARGUMENT: \a str is empty,
+ *                   or \a base is invalid.
  *                 - K_ATB_ERROR_GENERIC_ARGUMENT_OUT_OF_DOMAIN: no valid digits
  *                   found, or trailing characters exist when \a remaining is
  *                   NULL.

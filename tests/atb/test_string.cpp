@@ -133,13 +133,6 @@ TEST(AtbStringTest, GetIntBase) {
 /*****************************************************************************/
 
 TEST(AtbStringDeathTest, IntWidthAndFromInt) {
-  char str[50];
-  const atb_StrSpan dest = atb_AnySpan_From_Array(str);
-
-  EXPECT_DEBUG_DEATH(atb_String_IntWidth_u(123, 37), "IntBase_IsValid");
-  EXPECT_DEBUG_DEATH(atb_String_IntWidth_u(123, 1), "IntBase_IsValid");
-  EXPECT_DEBUG_DEATH(atb_String_IntWidth_i(-123, -1), "IntBase_IsValid");
-
   EXPECT_DEBUG_DEATH(
       atb_String_FromInt_u(123, K_ATB_INT_DEC, K_ATB_ANYSPAN_INVALID, nullptr,
                            K_ATB_ERROR_IGNORED),
@@ -148,16 +141,58 @@ TEST(AtbStringDeathTest, IntWidthAndFromInt) {
       atb_String_FromInt_i(-123, K_ATB_INT_DEC, K_ATB_ANYSPAN_INVALID, nullptr,
                            K_ATB_ERROR_IGNORED),
       "IsValid");
+}
 
-  EXPECT_DEBUG_DEATH(
-      atb_String_FromInt_u(12345, 37, dest, nullptr, K_ATB_ERROR_IGNORED),
-      "IntBase_IsValid");
-  EXPECT_DEBUG_DEATH(
-      atb_String_FromInt_u(12345, 1, dest, nullptr, K_ATB_ERROR_IGNORED),
-      "IntBase_IsValid");
-  EXPECT_DEBUG_DEATH(
-      atb_String_FromInt_i(12345, -1, dest, nullptr, K_ATB_ERROR_IGNORED),
-      "IntBase_IsValid");
+TEST(AtbStringTest, InvalidBase) {
+  // The base precondition is checked at runtime (not only via assert), so
+  // release (NDEBUG) builds fail cleanly instead of looping forever or
+  // writing out of bounds.
+  char str[50];
+  const atb_StrSpan dest = atb_AnySpan_From_Array(str);
+  atb_Error err;
+
+  // IntWidth_[u|i] return 0 for an invalid base (width is always >= 1
+  // otherwise). Base 1 used to loop forever in release builds.
+  EXPECT_EQ(atb_String_IntWidth_u(123, 37), 0u);
+  EXPECT_EQ(atb_String_IntWidth_u(123, 1), 0u);
+  EXPECT_EQ(atb_String_IntWidth_u(5, 1), 0u);
+  EXPECT_EQ(atb_String_IntWidth_i(-123, -1), 0u);
+
+  // FromInt_[u|i] fail with INVALID_ARGUMENT and write nothing
+  EXPECT_FALSE(atb_String_FromInt_u(12345, 37, dest, nullptr, &err));
+  EXPECT_EQ(err, (atb_Error{K_ATB_ERROR_GENERIC,
+                            K_ATB_ERROR_GENERIC_INVALID_ARGUMENT}));
+  EXPECT_FALSE(atb_String_FromInt_u(12345, 1, dest, nullptr, &err));
+  EXPECT_EQ(err, (atb_Error{K_ATB_ERROR_GENERIC,
+                            K_ATB_ERROR_GENERIC_INVALID_ARGUMENT}));
+  EXPECT_FALSE(atb_String_FromInt_i(12345, -1, dest, nullptr, &err));
+  EXPECT_EQ(err, (atb_Error{K_ATB_ERROR_GENERIC,
+                            K_ATB_ERROR_GENERIC_INVALID_ARGUMENT}));
+
+  // OOB repro from the issue: base 37 with a 2-byte dest used to compute a
+  // base-37 width but write a longer base-36 representation before the
+  // buffer in release builds
+  char tiny[2];
+  const atb_StrSpan small = atb_AnySpan_From_Array(tiny);
+  EXPECT_FALSE(atb_String_FromInt_u(1296, 37, small, nullptr, &err));
+  EXPECT_EQ(err, (atb_Error{K_ATB_ERROR_GENERIC,
+                            K_ATB_ERROR_GENERIC_INVALID_ARGUMENT}));
+
+  // ToInt_[u|i] fail with INVALID_ARGUMENT
+  uintmax_t uvalue = 0u;
+  intmax_t ivalue = 0;
+  EXPECT_FALSE(atb_String_ToInt_u(atb_StrView_From_StrLiteral("123"), 37,
+                                  &uvalue, nullptr, &err));
+  EXPECT_EQ(err, (atb_Error{K_ATB_ERROR_GENERIC,
+                            K_ATB_ERROR_GENERIC_INVALID_ARGUMENT}));
+  EXPECT_FALSE(atb_String_ToInt_i(atb_StrView_From_StrLiteral("123"), 1,
+                                  &ivalue, nullptr, &err));
+  EXPECT_EQ(err, (atb_Error{K_ATB_ERROR_GENERIC,
+                            K_ATB_ERROR_GENERIC_INVALID_ARGUMENT}));
+
+  // Valid bases are unaffected
+  EXPECT_EQ(atb_String_IntWidth_u(123, K_ATB_INT_DEC), 3u);
+  EXPECT_TRUE(atb_String_FromInt_u(123, K_ATB_INT_DEC, dest, nullptr, &err));
 }
 
 TEST(AtbStringTest, IntWidth) {
@@ -280,9 +315,6 @@ TEST(AtbStringDeathTest, ToInt) {
       atb_String_ToInt_u(atb_StrView_From_StrLiteral("1"), K_ATB_INT_DEC,
                          nullptr, nullptr, K_ATB_ERROR_IGNORED),
       "value != NULL");
-  EXPECT_DEBUG_DEATH(atb_String_ToInt_u(atb_StrView_From_StrLiteral("1"), 37,
-                                        &uval, nullptr, K_ATB_ERROR_IGNORED),
-                     "IntBase_IsValid");
 
   EXPECT_DEBUG_DEATH(atb_String_ToInt_i(K_ATB_ANYSPAN_INVALID, K_ATB_INT_DEC,
                                         &ival, nullptr, K_ATB_ERROR_IGNORED),
@@ -291,9 +323,6 @@ TEST(AtbStringDeathTest, ToInt) {
       atb_String_ToInt_i(atb_StrView_From_StrLiteral("1"), K_ATB_INT_DEC,
                          nullptr, nullptr, K_ATB_ERROR_IGNORED),
       "value != NULL");
-  EXPECT_DEBUG_DEATH(atb_String_ToInt_i(atb_StrView_From_StrLiteral("1"), -1,
-                                        &ival, nullptr, K_ATB_ERROR_IGNORED),
-                     "IntBase_IsValid");
 }
 
 TEST(AtbStringTest, ToIntUnsigned) {
