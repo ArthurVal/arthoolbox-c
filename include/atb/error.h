@@ -1,6 +1,7 @@
 #pragma once
 
 #include <assert.h>
+#include <inttypes.h> /* PRId32 */
 #include <stdbool.h>
 #include <stddef.h> /* NULL */
 #include <stdint.h>
@@ -28,8 +29,12 @@ static_assert(sizeof(struct atb_Error) == sizeof(uint64_t), "");
 
 /* Format string helper ****************************************************/
 
-#define K_ATB_FMT_ERROR "{.category=%#.2X, .code=%i}"
-#define ATB_FMT_VA_ARG_ERROR(err) (err).category, (err).code
+#define K_ATB_FMT_ERROR "{.category=%#.2X, .code=%" PRId32 "}"
+/* Cast the category to 'unsigned' so that it matches the %#.2X specifier
+ * (uint8_t would otherwise be promoted to 'int'), and the code to 'int32_t' so
+ * that it matches PRId32. */
+#define ATB_FMT_VA_ARG_ERROR(err)                                              \
+  (unsigned)(err).category, (int32_t)(err).code
 
 /* Constant ****************************************************************/
 
