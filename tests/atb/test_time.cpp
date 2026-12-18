@@ -70,6 +70,37 @@ TEST(AtbTimeTest, Set) {
   EXPECT_TRUE(atb_timespec_Set(&ts, 4, {1, 3}));
   EXPECT_THAT(ts, FieldsMatch(timespec{1, 333'333'333}));
 
+  // Non-integer ratios >= 1s keep their fractional part
+  ts = {-1, -1};
+  EXPECT_TRUE(atb_timespec_Set(&ts, 1, {3, 2}));
+  EXPECT_THAT(ts, FieldsMatch(timespec{1, 500'000'000}));
+
+  ts = {-1, -1};
+  EXPECT_TRUE(atb_timespec_Set(&ts, 1, {5, 2}));
+  EXPECT_THAT(ts, FieldsMatch(timespec{2, 500'000'000}));
+
+  ts = {-1, -1};
+  EXPECT_TRUE(atb_timespec_Set(&ts, 1, {1500, 1000}));
+  EXPECT_THAT(ts, FieldsMatch(timespec{1, 500'000'000}));
+
+  ts = {-1, -1};
+  EXPECT_TRUE(atb_timespec_Set(&ts, 3, {3, 2}));
+  EXPECT_THAT(ts, FieldsMatch(timespec{4, 500'000'000}));
+
+  // Non-integer ratio >= 1s with an exact whole-second result
+  ts = {-1, -1};
+  EXPECT_TRUE(atb_timespec_Set(&ts, 2, {3, 2}));
+  EXPECT_THAT(ts, FieldsMatch(timespec{3, 0}));
+
+  // Exact integer ratios >= 1s are unchanged (whole seconds only)
+  ts = {-1, -1};
+  EXPECT_TRUE(atb_timespec_Set(&ts, 3, {2, 1}));
+  EXPECT_THAT(ts, FieldsMatch(timespec{6, 0}));
+
+  ts = {-1, -1};
+  EXPECT_TRUE(atb_timespec_Set(&ts, 3, {4, 2}));
+  EXPECT_THAT(ts, FieldsMatch(timespec{6, 0}));
+
   // Succeeds: UINT64_MAX nanoseconds is ~584.9 years, which fits in 64-bit
   // time_t
   if constexpr (sizeof(ts.tv_sec) >= sizeof(int64_t)) {
@@ -83,6 +114,12 @@ TEST(AtbTimeTest, Set) {
   ts = {-1, -1};
   EXPECT_FALSE(
       atb_timespec_Set(&ts, std::numeric_limits<uint64_t>::max(), K_ATB_YEARS));
+  EXPECT_THAT(ts, FieldsMatch(timespec{-1, -1}));
+
+  // Failure (>= 1s non-integer ratio -> genuine overflow)
+  ts = {-1, -1};
+  EXPECT_FALSE(
+      atb_timespec_Set(&ts, std::numeric_limits<uint64_t>::max(), {3, 2}));
   EXPECT_THAT(ts, FieldsMatch(timespec{-1, -1}));
 
   // Failure (< 1s ratio -> exercises stamp_ToNs overflow)
