@@ -146,6 +146,9 @@ ATB_INTS_X_FOREACH_SIGNED(_DEFINE_ALL_ISXX_SIGNED)
     return (rhs > 0) && (lhs > (MAX - rhs));                      \
   }
 
+/* Always false: an unsigned subtraction can never exceed MAX. When lhs < rhs
+ * the result wraps below 0, which is an UNDERFLOW, reported by
+ * atb_Sub_IsUnderflowing_##NAME (lhs < rhs) instead. */
 #define _DEFINE_SUB_ISOVERFLOWING_UNSIGNED(T, NAME, ...)          \
   static inline bool atb_Sub_IsOverflowing_##NAME(T lhs, T rhs) { \
     (void)lhs;                                                    \
@@ -158,6 +161,7 @@ ATB_INTS_X_FOREACH_SIGNED(_DEFINE_ALL_ISXX_SIGNED)
     return (rhs != 0) && (lhs > (MAX / rhs));                     \
   }
 
+/* Always false: adding two unsigned values can never go below 0. */
 #define _DEFINE_ADD_ISUNDERFLOWING_UNSIGNED(T, NAME, ...)          \
   static inline bool atb_Add_IsUnderflowing_##NAME(T lhs, T rhs) { \
     (void)lhs;                                                     \
@@ -170,6 +174,7 @@ ATB_INTS_X_FOREACH_SIGNED(_DEFINE_ALL_ISXX_SIGNED)
     return (lhs < rhs);                                            \
   }
 
+/* Always false: multiplying two unsigned values can never go below 0. */
 #define _DEFINE_MUL_ISUNDERFLOWING_UNSIGNED(T, NAME, ...)          \
   static inline bool atb_Mul_IsUnderflowing_##NAME(T lhs, T rhs) { \
     (void)lhs;                                                     \
@@ -193,6 +198,20 @@ ATB_INTS_X_FOREACH_SIGNED(_DEFINE_ALL_ISXX_SIGNED)
  *
  * \returns bool True if the operation would failed (i.e. overflows or
  *               underflows). False otherwise.
+ *
+ * \note Unsigned arithmetic wraps around modulo 2^N by definition of the C
+ *       standard (it is NOT undefined behavior). As a consequence, some of
+ *       these checks are ALWAYS false for unsigned types, by construction:
+ *       - atb_Add_IsUnderflowing_u*: adding two unsigned values can never go
+ *         below 0;
+ *       - atb_Mul_IsUnderflowing_u*: multiplying two unsigned values can
+ *         never go below 0;
+ *       - atb_Sub_IsOverflowing_u*: subtracting can never exceed MAX; when
+ *         lhs < rhs the result wraps below 0, which is an underflow reported
+ *         by atb_Sub_IsUnderflowing_u* (lhs < rhs) instead.
+ *       These functions keep existing so that the API stays uniform across
+ *       signed/unsigned types (e.g. the _Safely/_Saturate functions call all
+ *       of them generically).
  */
 ATB_INTS_X_FOREACH_UNSIGNED(_DEFINE_ALL_ISXX_UNSIGNED)
 /**@}*/
@@ -212,7 +231,12 @@ ATB_INTS_X_FOREACH_UNSIGNED(_DEFINE_ALL_ISXX_UNSIGNED)
 /// `<OP>_Unsafe(lhs, rhs, &dest) -> bool`
 /// Perform `*dest = lhs <OP> rhs` (with <OP> being one of +, -, *) without
 /// checking for overflows/underflows.
-/// Always return TRUE.
+/// Always return TRUE: the return value carries no information. The `bool`
+/// return type is kept (rather than `void`) so that all
+/// _Unsafe/_Safely/_Saturate variants share the same signature: _Safely and
+/// _Saturate are implemented on top of _Unsafe and return its result, and
+/// the atb_Arithmetic_Policy_* typedefs rely on this uniform
+/// `bool (*)(T, T, T *const)` signature.
 ///
 /// \pre dest != NULL
 
@@ -246,12 +270,19 @@ ATB_INTS_X_FOREACH_UNSIGNED(_DEFINE_ALL_ISXX_UNSIGNED)
 /**
  * \brief Perform the operation (+, -, *) without care for underflows/overflows
  *
- * \warning Any underflow/overflow is UB.
+ * \warning For SIGNED types, any underflow/overflow is UB. For UNSIGNED
+ *          types, the C standard defines the result as wrapping around
+ *          modulo 2^N: it is NOT UB, but the mathematical result is lost.
  *
  * \param[in] lhs, rhs Operands of the underlying operation
  * \param[out] dest Result of the operation
  *
- * \returns bool Always true.
+ * \returns bool Always true. The return value carries no information; the
+ *               `bool` signature is kept for uniformity with the _Safely and
+ *               _Saturate variants (which reuse these functions and return
+ *               their result) and with the atb_Arithmetic_Policy_*
+ *               typedefs. Changing it to `void` would break backward
+ *               compatibility for no functional gain.
  *
  * \pre dest != NULL
  */

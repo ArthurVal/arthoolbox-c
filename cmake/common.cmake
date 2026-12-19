@@ -8,9 +8,8 @@
 # Functions:
 #   * common_disable_in_src_builds()
 #   * common_warn_build_type([DEFAULT])
-#   * common_option(<NAME> [CHOICES] [DESCRIPTION] [DEFAULT])
 # Macros:
-#   * n/a
+#   * common_print_variables(...)
 # ~~~
 
 # ~~~
@@ -80,82 +79,27 @@ function(common_warn_build_type)
 endfunction()
 
 # ~~~
-# Create a new option NAME with the possibility to constrain its value to a
-# subset of CHOICES values (not necessary binary ON/OFF).
+# Configure-time verbosity.
 #
-# Arguments:
-#   * NAME (in):
-#       Option variable name.
-#   * CHOICES [VALUE_1, VALUE_2, ...] (optional - in):
-#       The list of expected value for this option.
-#       If undefined, default to binary ON/OFF list (same as option()).
-#   * DEFAULT <VALUE> (optional - in):
-#       Optional default value for the option (will be automatically appended to
-#       the CHOICES value list if not in it).
-#       If undefined, it will be set to the first element of CHOICES.
-#   * DESCRIPTION <DESCR>  (optional - in):
-#       Optional description string used for this option. The description
-#       will be automatically appended with the list of expected values.
-#   * ...:
-#       Any unparsed arguments will be appended to CHOICES
+# common_print_variables(...) wraps cmake_print_variables() (provided by
+# CMakePrintHelpers, included by the caller) and only actually prints when
+# the <PROJECT_PREFIX>_CMAKE_VERBOSE option is ON (OFF by default, to keep
+# configure output quiet).
 # ~~~
-function(common_option NAME)
-  cmake_parse_arguments(_args
-    ""                    # <- Flags
-    "DESCRIPTION;DEFAULT" # <- One value
-    "CHOICES"             # <- Multi values
-    ${ARGN}
-  )
+if(DEFINED PROJECT_PREFIX)
+  set(_COMMON_PREFIX "${PROJECT_PREFIX}")
+else()
+  string(TOUPPER "${PROJECT_NAME}" _COMMON_PREFIX)
+  string(REPLACE "-" "_" _COMMON_PREFIX "${_COMMON_PREFIX}")
+endif()
 
-  if(_args_UNPARSED_ARGUMENTS)
-    list(APPEND _args_CHOICES ${_args_UNPARSED_ARGUMENTS})
+option(${_COMMON_PREFIX}_CMAKE_VERBOSE
+  "Print CMake variables during configure"
+  OFF
+)
+
+macro(common_print_variables)
+  if(${_COMMON_PREFIX}_CMAKE_VERBOSE)
+    cmake_print_variables(${ARGV})
   endif()
-
-  if(NOT _args_CHOICES)
-    set(_args_CHOICES OFF ON)
-  endif()
-
-  if(NOT DEFINED _args_DEFAULT)
-    list(GET _args_CHOICES 0 _args_DEFAULT)
-  elseif(NOT _args_DEFAULT IN_LIST _args_CHOICES)
-    list(PREPEND _args_CHOICES ${_args_DEFAULT})
-  endif()
-
-  list(JOIN _args_CHOICES ", " _args_CHOICES_STR)
-
-  list(LENGTH _args_CHOICES _size)
-  if(_size LESS_EQUAL 1)
-    message(FATAL_ERROR
-      " Did not provide enough CHOICES values for option '${NAME}'.\n"
-      " Got ${_size} values ([${_args_CHOICES_STR}]), expecting at least 2.\n"
-    )
-  endif()
-
-  if(_args_DESCRIPTION)
-    string(APPEND _args_DESCRIPTION " (Must be one of: [${_args_CHOICES_STR}])")
-  else()
-    set(_args_DESCRIPTION "One of: [${_args_CHOICES_STR}]")
-  endif()
-
-  string(APPEND _args_DESCRIPTION " (Default: ${_args_DEFAULT})")
-
-  set(${NAME} "${_args_DEFAULT}"
-    CACHE STRING
-    "${_args_DESCRIPTION}"
-  )
-
-  set_property(CACHE ${NAME}
-    PROPERTY STRINGS
-    ${_args_CHOICES}
-  )
-
-  if(NOT ${NAME} IN_LIST _args_CHOICES)
-    message(FATAL_ERROR
-      " Unknown value for ${NAME} (= ${${NAME}}).\n"
-      " Expecting one of [${_args_CHOICES_STR}].\n"
-      " Set it by either:\n"
-      " - Configure cmake using '-D${NAME}=<VALUE>'\n"
-      " - Update ${NAME} inside CMakeCache.txt manually\n"
-    )
-  endif()
-endfunction()
+endmacro()

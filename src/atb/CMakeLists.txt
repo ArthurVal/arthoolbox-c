@@ -44,6 +44,9 @@ target_compile_definitions(${PROJECT_NAME}
     $<$<STREQUAL:$<TARGET_PROPERTY:${PROJECT_NAME},TYPE>,SHARED_LIBRARY>:${PROJECT_PREFIX}_IS_SHARED>
   PRIVATE
     ${PROJECT_PREFIX}_DO_EXPORT
+    # Strict C11 (C_EXTENSIONS OFF below) makes glibc hide POSIX APIs such as
+    # nanosleep() (used by time.c): request POSIX.1-2008 explicitly.
+    _POSIX_C_SOURCE=200809L
 )
 
 set_target_properties(${PROJECT_NAME} PROPERTIES
@@ -51,7 +54,10 @@ set_target_properties(${PROJECT_NAME} PROPERTIES
   DEBUG_POSTFIX "-debug"
   VERSION ${PROJECT_VERSION}
   SOVERSION ${PROJECT_VERSION_MAJOR}
-  COMPATIBLE_INTERFACE_STRING ${PROJECT_VERSION_MAJOR}
+  # Compile the library as strict C11 (no GNU extensions): the public
+  # headers must not rely on GNU extensions such as ', ##__VA_ARGS__' or
+  # '__typeof__'.
+  C_EXTENSIONS OFF
 )
 
 if(${PROJECT_PREFIX}_ENABLE_INSTALL)

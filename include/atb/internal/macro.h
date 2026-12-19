@@ -1,5 +1,7 @@
 #pragma once
 
+#include <assert.h> /* static_assert() */
+
 #define ATB_INTERNAL_ARGN_200                                                 \
   200, 199, 198, 197, 196, 195, 194, 193, 192, 191, 190, 189, 188, 187, 186,  \
       185, 184, 183, 182, 181, 180, 179, 178, 177, 176, 175, 174, 173, 172,   \
@@ -66,8 +68,102 @@
 #define ATB_INTERNAL_TKN_STR(a) #a
 
 #define ATB_INTERNAL_SECOND_ARG(_1, _2, ...) _2
-#define ATB_INTERNAL_TEST(...) ATB_INTERNAL_SECOND_ARG(__VA_ARGS__, 0)
+/* Two trailing dummy arguments are appended so that the '...' of
+ * ATB_INTERNAL_SECOND_ARG always receives at least one argument, as
+ * required by strict C11/C++17 (invoking a variadic macro with no argument
+ * for '...' is a constraint violation before C23/C++20). */
+#define ATB_INTERNAL_TEST(...) ATB_INTERNAL_SECOND_ARG(__VA_ARGS__, 0, 0)
 
 #define ATB_INTERNAL_PROBE_void ~, 1
 #define ATB_INTERNAL_IS_VOID(T) \
   ATB_INTERNAL_TEST(ATB_INTERNAL_TKN_CAT_2(ATB_INTERNAL_PROBE_, T))
+
+/* Empty __VA_ARGS__ detection ***********************************************/
+
+/* Strict C11 and C++17 have neither '__VA_OPT__' (C23/C++20) nor any
+ * portable comma-swallowing mechanism, so detecting whether '__VA_ARGS__'
+ * is empty requires probing the preprocessor.
+ *
+ * The probes below are function-like macros expanding to a SINGLE marker
+ * token when invoked (i.e. when directly followed by '(').  Expanding to a
+ * single token (rather than a comma pair) keeps every intermediate
+ * fixed-arity macro invocation valid, whatever the inspected arguments
+ * contain.
+ *
+ * - 'ATB_INTERNAL_PROBE_HEAD <args> ()' expands iff <args> is empty OR
+ *   starts with '('.  The leading-'(' case is a false positive, detected
+ *   separately by 'ATB_INTERNAL_PROBE_PAREN <args>' which expands iff
+ *   <args> starts with '('. */
+#define ATB_INTERNAL_PROBE_HEAD(...) ATB_INTERNAL_PROBE_HEAD_EXPANDED
+#define ATB_INTERNAL_PROBE_PAREN(...) ATB_INTERNAL_PROBE_PAREN_EXPANDED
+
+/* Detect whether the leading probe of the given arguments expanded.
+ *
+ * Each detection uses two pasting levels separated by variadic macros:
+ * the variadic macros macro-expand their arguments (so the probe fires)
+ * and re-parse them (so a comma produced by an expansion splits arguments
+ * again), while the '(first, ...)' macros paste the first token of their
+ * first argument.  Only the marker token forms a defined macro when pasted.
+ *
+ * A trailing empty argument is systematically appended so that the '...'
+ * of every '(first, ...)' macro always receives at least one argument
+ * (strict C11/C++17 conformance). */
+#define ATB_INTERNAL_DETECT_HEAD(...) ATB_INTERNAL_DETECT_HEAD_I(__VA_ARGS__, )
+#define ATB_INTERNAL_DETECT_HEAD_I(first, ...) \
+  ATB_INTERNAL_DETECT_HEAD_II(ATB_INTERNAL_DETECT_HEAD_PASTE_##first)
+#define ATB_INTERNAL_DETECT_HEAD_PASTE_ATB_INTERNAL_PROBE_HEAD_EXPANDED \
+  ATB_INTERNAL_DETECT_HEAD_MARKER, 1
+#define ATB_INTERNAL_DETECT_HEAD_II(...) \
+  ATB_INTERNAL_DETECT_HEAD_III(__VA_ARGS__, )
+#define ATB_INTERNAL_DETECT_HEAD_III(first, ...) \
+  ATB_INTERNAL_TEST(ATB_INTERNAL_DETECT_HEAD_CHK_##first)
+#define ATB_INTERNAL_DETECT_HEAD_CHK_ATB_INTERNAL_DETECT_HEAD_MARKER ~, 1
+
+#define ATB_INTERNAL_DETECT_PAREN(...) \
+  ATB_INTERNAL_DETECT_PAREN_I(__VA_ARGS__, )
+#define ATB_INTERNAL_DETECT_PAREN_I(first, ...) \
+  ATB_INTERNAL_DETECT_PAREN_II(ATB_INTERNAL_DETECT_PAREN_PASTE_##first)
+#define ATB_INTERNAL_DETECT_PAREN_PASTE_ATB_INTERNAL_PROBE_PAREN_EXPANDED \
+  ATB_INTERNAL_DETECT_PAREN_MARKER, 1
+#define ATB_INTERNAL_DETECT_PAREN_II(...) \
+  ATB_INTERNAL_DETECT_PAREN_III(__VA_ARGS__, )
+#define ATB_INTERNAL_DETECT_PAREN_III(first, ...) \
+  ATB_INTERNAL_TEST(ATB_INTERNAL_DETECT_PAREN_CHK_##first)
+#define ATB_INTERNAL_DETECT_PAREN_CHK_ATB_INTERNAL_DETECT_PAREN_MARKER ~, 1
+
+/* Evaluate to 1 if '__VA_ARGS__' is empty (zero preprocessing tokens), 0
+ * otherwise (one or more arguments, whatever their tokens).
+ *
+ * The HEAD probe cannot distinguish empty arguments from arguments starting
+ * with '('; the PAREN probe vetoes that case (such arguments are not
+ * empty). */
+#define ATB_INTERNAL_IS_EMPTY(...)                                      \
+  ATB_INTERNAL_TKN_CAT_2(                                               \
+      ATB_INTERNAL_IS_EMPTY_SEL_,                                       \
+      ATB_INTERNAL_DETECT_PAREN(ATB_INTERNAL_PROBE_PAREN __VA_ARGS__))( \
+      ATB_INTERNAL_DETECT_HEAD(ATB_INTERNAL_PROBE_HEAD __VA_ARGS__()))
+#define ATB_INTERNAL_IS_EMPTY_SEL_0(detected) detected
+#define ATB_INTERNAL_IS_EMPTY_SEL_1(detected) 0
+
+/* Recover the type of an expression.
+ *
+ * C23 'typeof' is used when available; older compilers fall back to the
+ * GNU '__typeof__' alternate keyword, which GCC and Clang accept even in
+ * strict '-std=c11'/'-std=c++17' mode (it is in the implementation
+ * namespace, so '-pedantic-errors' does not diagnose it).
+ *
+ * LIMITATION: pre-C23 this still relies on the GNU/Clang '__typeof__'
+ * extension; it is NOT available on compilers lacking it (e.g. MSVC in
+ * C11/C17 or C++17 mode). Consequently atb_List_ForEachEntry (the only user)
+ * cannot be used there. */
+#if defined(__STDC_VERSION__) && __STDC_VERSION__ >= 202311L
+#  define ATB_INTERNAL_TYPEOF(x) typeof(x)
+#else
+#  define ATB_INTERNAL_TYPEOF(x) __typeof__(x)
+#endif
+
+/// Consumes the trailing semi-colon terminating a macro invocation whose
+/// last element is a function definition (function definitions need no ';').
+/// Produces a clear diagnostic when the semi-colon is missing.
+#define ATB_INTERNAL_SEMICOLON_NEEDED_HERE \
+  static_assert(true, "SEMI-COLON NEEDED HERE")

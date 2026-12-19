@@ -47,10 +47,13 @@ bool atb_timespec_Set(struct timespec *const self, uint64_t stamp,
   }
 
   if (success) {
-    __typeof__(self->tv_sec) casted_sec = (__typeof__(self->tv_sec))sec;
+    /* C11 guarantees 'struct timespec { time_t tv_sec; long tv_nsec; }',
+     * so the member types can be named directly instead of relying on the
+     * GNU '__typeof__' extension. */
+    time_t casted_sec = (time_t)sec;
     if ((casted_sec >= 0) && ((uint64_t)casted_sec == sec)) {
       self->tv_sec = casted_sec;
-      self->tv_nsec = (__typeof__(self->tv_nsec))nsec;
+      self->tv_nsec = (long)nsec;
     } else {
       success = false;
     }
