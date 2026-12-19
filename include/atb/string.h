@@ -108,7 +108,9 @@ ATB_PUBLIC size_t atb_String_IntWidth_i(intmax_t value, int base);
  *              \a remaining untouched.
  *
  * \important Negative signs are emitted ONLY for base 10 (K_ATB_INT_DEC /
- *            K_ATB_INT_AUTO). Other bases emit the unsigned representation.
+ *            K_ATB_INT_AUTO). Other bases emit the unsigned two's-complement
+ *            bit pattern, which \c atb_String_ToInt_i cannot parse back (see
+ *            its documentation): use \c atb_String_ToInt_u for those.
  *
  * \pre atb_StrSpan_IsValid(dest)
  * \pre (base == K_ATB_INT_AUTO) || ((2 <= base) && (base <= 36))
@@ -139,6 +141,23 @@ ATB_PUBLIC bool atb_String_FromInt_i(intmax_t value, int base,
  *   or leading `0`) is auto-detected and consumed.
  * - When \a base is explicit (in [2, 36]), digits are parsed directly in that
  *   radix without stripping `0x`/`0b`/`0o` prefixes.
+ *
+ * \warning Signed non-decimal round-trip asymmetry (applies to
+ *          \c atb_String_ToInt_i): in bases other than K_ATB_INT_DEC /
+ *          K_ATB_INT_AUTO, \c atb_String_FromInt_i formats negative values as
+ *          their two's-complement unsigned bit pattern (e.g. -1 becomes
+ *          "FFFFFFFFFFFFFFFF" in hexadecimal). \c atb_String_ToInt_i does
+ *          NOT accept such patterns: they denote magnitudes greater than
+ *          INTMAX_MAX and fail with K_ATB_ERROR_GENERIC_VALUE_TOO_LARGE.
+ *          Use \c atb_String_ToInt_u to parse them back (bit-casting the
+ *          result to intmax_t restores the original negative value). This
+ *          recovery ASSUMES a two's-complement intmax_t: the representation
+ *          is mandated since C23 / C++20 and universal on supported targets,
+ *          but in C the out-of-range unsigned->signed conversion remains
+ *          implementation-defined. Strictly portable code should compare
+ *          against (uintmax_t)original instead, which is well-defined. A
+ *          signed FromInt_i/ToInt_i round-trip is therefore only guaranteed
+ *          in decimal, where the leading `'-'` is both emitted and parsed.
  *
  * \param[in] str Input string view to parse.
  * \param[in] base Radix in [2, 36], or K_ATB_INT_AUTO (0) for auto-detection.

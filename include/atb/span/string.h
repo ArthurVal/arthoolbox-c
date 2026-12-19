@@ -48,6 +48,10 @@ ATB_PUBLIC extern struct atb_StrView atb_StrView_From_NullTerminated(
  *
  * \returns bool True when \a str starts with \a prefix
  *
+ * \note An empty \a prefix (size 0) always returns false, even when \a str
+ *       is empty too. This deliberately differs from C++20
+ *       std::string::starts_with(), which returns true for an empty prefix.
+ *
  * \pre IsValid(str)
  * \pre IsValid(prefix)
  */
@@ -61,6 +65,10 @@ ATB_PUBLIC extern bool atb_StrView_StartsWith(struct atb_StrView str,
  * \param[in] suffix Suffix we are looking for
  *
  * \returns bool True when \a str ends with \a suffix
+ *
+ * \note An empty \a suffix (size 0) always returns false, even when \a str
+ *       is empty too. This deliberately differs from C++20
+ *       std::string::ends_with(), which returns true for an empty suffix.
  *
  * \pre IsValid(str)
  * \pre IsValid(suffix)
@@ -78,6 +86,11 @@ ATB_PUBLIC extern bool atb_StrView_EndsWith(struct atb_StrView str,
  *
  * \returns bool True one success. False otherwise, \a where is left untouched.
  *
+ * \note An empty \a substr (size 0) is never found: the function returns
+ *       false and leaves \a where untouched, even when \a str is empty too.
+ *       This deliberately differs from C++20 std::string::find(), which
+ *       returns 0 for an empty needle.
+ *
  * \pre IsValid(str)
  * \pre IsValid(substr)
  */
@@ -94,6 +107,11 @@ ATB_PUBLIC extern bool atb_StrView_Find(struct atb_StrView str,
  *                   been found inside \a str
  *
  * \returns bool True one success. False otherwise, \a where is left untouched.
+ *
+ * \note An empty \a substr (size 0) is never found: the function returns
+ *       false and leaves \a where untouched, even when \a str is empty too.
+ *       This deliberately differs from C++20 std::string::rfind(), which
+ *       returns str.size() for an empty needle.
  *
  * \pre IsValid(str)
  * \pre IsValid(substr)
