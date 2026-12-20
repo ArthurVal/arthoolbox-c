@@ -126,6 +126,11 @@ bool atb_Ratio_Apply_u8(struct atb_Ratio ratio, uint8_t value,
 bool atb_Ratio_Inv(struct atb_Ratio ratio, struct atb_Ratio *const dest) {
   assert(dest != NULL);
 
+  /* Inverting a zero numerator would produce an invalid ratio (den == 0) */
+  if (ratio.num == 0u) {
+    return false;
+  }
+
   dest->num = ratio.den;
   dest->den = ratio.num;
 
@@ -200,19 +205,18 @@ bool atb_Ratio_Compare(struct atb_Ratio lhs, struct atb_Ratio rhs,
                        int *const dest) {
   assert(dest != NULL);
 
-  bool success = (atb_Ratio_Div(lhs, rhs, &lhs) ||
-                  (atb_Ratio_Reduce(lhs, &lhs) && atb_Ratio_Reduce(rhs, &rhs) &&
-                   atb_Ratio_Div(lhs, rhs, &lhs)));
+  /* a/b <=> c/d  <=>  a*d <=> c*b (for b, d > 0). Both products are
+   * u32 * u32, which always fit in a u64: this never overflows. */
+  const uint64_t l = (uint64_t)lhs.num * (uint64_t)rhs.den;
+  const uint64_t r = (uint64_t)rhs.num * (uint64_t)lhs.den;
 
-  if (success) {
-    if (lhs.num == lhs.den) {
-      *dest = K_ATB_CMP_EQUAL;
-    } else if (lhs.num > lhs.den) {
-      *dest = K_ATB_CMP_GREATER;
-    } else {
-      *dest = K_ATB_CMP_LESS;
-    }
+  if (l == r) {
+    *dest = K_ATB_CMP_EQUAL;
+  } else if (l > r) {
+    *dest = K_ATB_CMP_GREATER;
+  } else {
+    *dest = K_ATB_CMP_LESS;
   }
 
-  return success;
+  return true;
 }
