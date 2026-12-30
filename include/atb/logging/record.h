@@ -8,6 +8,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "atb/error/generic.h"
 #include "atb/span/string.h"
 
 #if defined(__cplusplus)
@@ -33,19 +34,30 @@ struct atb_LogRecord {
  *
  * \param[in] record Record to measure. A zero-part record has size zero.
  * \param[out] size Total byte count. Left unchanged on failure.
- * \return False for a NULL argument, a missing nonempty array, an invalid
+ * \param[out] err Optional. Set to K_ATB_ERROR_GENERIC_INVALID_ARGUMENT for
+ *                 malformed input or K_ATB_ERROR_GENERIC_VALUE_TOO_LARGE for
+ *                 overflow. Left unchanged on success.
+ * \return False for a NULL record or size, a missing nonempty array, an invalid
  *         string view or a sum greater than SIZE_MAX. True otherwise.
  */
 static inline bool atb_LogRecord_GetSize(const struct atb_LogRecord *record,
-                                         size_t *size) {
-  if (record == NULL || size == NULL) return false;
-  if (record->count != 0 && record->parts == NULL) return false;
+                                         size_t *size, struct atb_Error *err) {
+  if (record == NULL || size == NULL ||
+      (record->count != 0 && record->parts == NULL)) {
+    atb_GenericError_Set(err, K_ATB_ERROR_GENERIC_INVALID_ARGUMENT);
+    return false;
+  }
 
   size_t total = 0;
   for (size_t i = 0; i < record->count; ++i) {
     const struct atb_StrView part = record->parts[i];
 
-    if (!atb_StrView_IsValid(part) || (part.size > (SIZE_MAX - total))) {
+    if (!atb_StrView_IsValid(part)) {
+      atb_GenericError_Set(err, K_ATB_ERROR_GENERIC_INVALID_ARGUMENT);
+      return false;
+    }
+    if (part.size > SIZE_MAX - total) {
+      atb_GenericError_Set(err, K_ATB_ERROR_GENERIC_VALUE_TOO_LARGE);
       return false;
     }
 
@@ -65,7 +77,7 @@ static inline bool atb_LogRecord_GetSize(const struct atb_LogRecord *record,
  */
 static inline bool atb_LogRecord_IsValid(const struct atb_LogRecord *record) {
   size_t size;
-  return atb_LogRecord_GetSize(record, &size);
+  return atb_LogRecord_GetSize(record, &size, K_ATB_ERROR_IGNORED);
 }
 
 #if defined(__cplusplus)

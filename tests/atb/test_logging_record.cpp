@@ -7,7 +7,7 @@ namespace {
 TEST(AtbLoggingRecordTest, RejectsNullRecord) {
   size_t size = 42;
   EXPECT_FALSE(atb_LogRecord_IsValid(nullptr));
-  EXPECT_FALSE(atb_LogRecord_GetSize(nullptr, &size));
+  EXPECT_FALSE(atb_LogRecord_GetSize(nullptr, &size, K_ATB_ERROR_IGNORED));
   EXPECT_EQ(42u, size);
 }
 
@@ -15,7 +15,7 @@ TEST(AtbLoggingRecordTest, RejectsMissingArrayForNonzeroCount) {
   const atb_LogRecord record{nullptr, 1};
   size_t size = 42;
   EXPECT_FALSE(atb_LogRecord_IsValid(&record));
-  EXPECT_FALSE(atb_LogRecord_GetSize(&record, &size));
+  EXPECT_FALSE(atb_LogRecord_GetSize(&record, &size, K_ATB_ERROR_IGNORED));
   EXPECT_EQ(42u, size);
 }
 
@@ -26,9 +26,9 @@ TEST(AtbLoggingRecordTest, EmptyRecord) {
     SCOPED_TRACE(testing::Message() << "parts = " << record.parts);
     size_t size = 42;
     EXPECT_TRUE(atb_LogRecord_IsValid(&record));
-    ASSERT_TRUE(atb_LogRecord_GetSize(&record, &size));
+    ASSERT_TRUE(atb_LogRecord_GetSize(&record, &size, K_ATB_ERROR_IGNORED));
     EXPECT_EQ(0u, size);
-    EXPECT_FALSE(atb_LogRecord_GetSize(&record, nullptr));
+    EXPECT_FALSE(atb_LogRecord_GetSize(&record, nullptr, K_ATB_ERROR_IGNORED));
   }
 }
 
@@ -39,7 +39,7 @@ TEST(AtbLoggingRecordTest, CountsBytesAcrossFragments) {
   const atb_LogRecord record{parts, 4};
   size_t size = 0;
   EXPECT_TRUE(atb_LogRecord_IsValid(&record));
-  ASSERT_TRUE(atb_LogRecord_GetSize(&record, &size));
+  ASSERT_TRUE(atb_LogRecord_GetSize(&record, &size, K_ATB_ERROR_IGNORED));
   EXPECT_EQ(11u, size);
 }
 
@@ -50,7 +50,7 @@ TEST(AtbLoggingRecordTest, RejectsInvalidViews) {
     const atb_LogRecord record{parts, 2};
     size_t size = 42;
     EXPECT_FALSE(atb_LogRecord_IsValid(&record));
-    EXPECT_FALSE(atb_LogRecord_GetSize(&record, &size));
+    EXPECT_FALSE(atb_LogRecord_GetSize(&record, &size, K_ATB_ERROR_IGNORED));
     EXPECT_EQ(42u, size);
   }
 }
@@ -60,12 +60,15 @@ TEST(AtbLoggingRecordTest, DetectsByteCountOverflow) {
   atb_StrView parts[] = {{"x", SIZE_MAX - 1}, {"yz", 1}};
   const atb_LogRecord record{parts, 2};
   size_t size = 0;
-  ASSERT_TRUE(atb_LogRecord_GetSize(&record, &size));
+  ASSERT_TRUE(atb_LogRecord_GetSize(&record, &size, K_ATB_ERROR_IGNORED));
   EXPECT_EQ(SIZE_MAX, size);
   EXPECT_TRUE(atb_LogRecord_IsValid(&record));
+  atb_Error err{};
   parts[1].size = 2;
   EXPECT_FALSE(atb_LogRecord_IsValid(&record));
-  EXPECT_FALSE(atb_LogRecord_GetSize(&record, &size));
+  EXPECT_FALSE(atb_LogRecord_GetSize(&record, &size, &err));
+  EXPECT_TRUE(atb_Error_Is(err, K_ATB_ERROR_GENERIC,
+                           K_ATB_ERROR_GENERIC_VALUE_TOO_LARGE));
   EXPECT_EQ(SIZE_MAX, size);
 }
 

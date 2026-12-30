@@ -18,6 +18,11 @@ extern "C" {
  *
  * The sink adds no separators or newline. It uses the stream's buffering
  * and text or binary mode. Call atb_LogSink_Flush() to request fflush().
+ * Both operations preserve the caller's errno. On failure they report
+ * K_ATB_ERROR_ERRNO with the native code, or K_ATB_ERROR_GENERIC_IO_ERROR
+ * if the stream operation supplied no code. A buffered failure may first
+ * surface during a flush.
+ *
  * Serialize access to shared streams if records must remain contiguous.
  *
  * \param[in] stream Writable stream suitable for byte output. The caller
