@@ -11,7 +11,7 @@ extern "C" {
 #endif
 
 /// Underlying Error Category type
-typedef uint8_t atb_ErrorCategory_t;
+typedef uint32_t atb_ErrorCategory_t;
 
 /// Underlying Error Code type
 typedef int32_t atb_ErrorCode_t;
@@ -23,7 +23,8 @@ struct atb_Error {
   atb_ErrorCode_t code;         /*!< Error code */
 };
 
-static_assert(sizeof(struct atb_Error) == sizeof(uint64_t), "");
+static_assert(sizeof(struct atb_Error) == 8, "Unexpected error size");
+static_assert(offsetof(struct atb_Error, code) == 4, "Unexpected code offset");
 
 /* Format string helper ****************************************************/
 

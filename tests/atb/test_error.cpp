@@ -14,15 +14,15 @@ TEST(AtbErrorTest, Ignored) {
 }
 
 TEST(AtbErrorTest, Set) {
-  // No crashs
+  // An ignored output is safe.
   atb_Error_Set(K_ATB_ERROR_IGNORED, 0, 0);
 
   atb_Error err;
   err.category = 0;
   err.code = 0;
 
-  atb_Error_Set(&err, 123, -1);
-  EXPECT_EQ(err.category, 123);
+  atb_Error_Set(&err, UINT32_MAX, -1);
+  EXPECT_EQ(err.category, UINT32_MAX);
   EXPECT_EQ(err.code, -1);
 
   atb_RawError_Set(&err, -2);
