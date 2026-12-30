@@ -4,6 +4,7 @@
 #include "atb/error/generic.h"
 #include "utils/format.hpp"
 #include "utils/matchers.hpp"
+#include "utils/random.hpp"
 
 namespace atb {
 namespace {
@@ -61,6 +62,24 @@ TEST(AtbErrorTest, DiagnosticFormat) {
   const auto err = atb_Error_Make(0xABCD, INT32_MIN);
   EXPECT_EQ("{.category=0x0000ABCD, .code=-2147483648}",
             utils::MakeStringFromFmt(K_ATB_FMT_ERROR, ATB_FMT_VA_ARG_ERROR(err)));
+}
+
+TEST(AtbErrorTest, PackedValues) {
+  EXPECT_EQ(UINT64_C(0x0000002AFFFFFFFF),
+            atb_Error_ToU64(atb_Error_Make(42, -1)));
+  EXPECT_EQ(atb_Error_Make(UINT32_MAX, INT32_MIN),
+            atb_Error_FromU64(UINT64_C(0xFFFFFFFF80000000)));
+  EXPECT_EQ(atb_Error_Make(0, INT32_MAX), atb_Error_FromU64(INT32_MAX));
+  EXPECT_EQ(atb_Error_Make(0, 0), atb_Error_FromU64(0));
+}
+
+TEST(AtbErrorTest, PackedRoundTrip) {
+  utils::Random rng;
+  for (int i = 0; i < 512; ++i) {
+    const auto value = rng.UniformInt<uint64_t>(0, UINT64_MAX);
+    SCOPED_TRACE(value);
+    EXPECT_EQ(value, atb_Error_ToU64(atb_Error_FromU64(value)));
+  }
 }
 
 } // namespace

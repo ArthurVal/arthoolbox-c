@@ -85,6 +85,20 @@ static inline void atb_RawError_Set(struct atb_Error *const self,
   atb_Error_Set(self, K_ATB_ERROR_RAW, code);
 }
 
+/// Encode the category in bits 63..32 and the code modulo 2^32 in bits 31..0.
+static inline uint64_t atb_Error_ToU64(struct atb_Error err) {
+  return ((uint64_t)err.category << 32) | (uint32_t)err.code;
+}
+
+/// Decode any packed value, including unknown categories and negative codes.
+static inline struct atb_Error atb_Error_FromU64(uint64_t value) {
+  const uint32_t bits = (uint32_t)value;
+  // Avoid converting an out-of-range unsigned value directly to int32_t.
+  const int32_t code = bits <= INT32_MAX ? (int32_t)bits
+                                         : -1 - (int32_t)(UINT32_MAX - bits);
+  return atb_Error_Make((uint32_t)(value >> 32), code);
+}
+
 #if defined(__cplusplus)
 } /* extern "C" */
 #endif
