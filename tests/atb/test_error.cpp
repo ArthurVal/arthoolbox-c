@@ -126,6 +126,17 @@ TEST(AtbErrorTest, FourCharacterCategory) {
             atb_Error_ToU64(atb_Error_Make(curl, 7)));
 }
 
+TEST(AtbErrorTest, GenericErrorNames) {
+  EXPECT_STREQ("SUCCESS", atb_GenericError_ToString(K_ATB_ERROR_GENERIC_SUCCESS));
+  const auto err = atb_Error_Make(K_ATB_ERROR_GENERIC, 1);
+  EXPECT_STREQ("INVALID_ARGUMENT", atb_GenericError_ToString(err.code));
+  EXPECT_STREQ("NO_MESSAGE_AVAILABLE",
+               atb_GenericError_ToString(K_ATB_ERROR_GENERIC_NO_MSG_AVAILABLE));
+  EXPECT_STREQ("STREAM_TIMEOUT", atb_GenericError_ToString(78));
+  EXPECT_EQ(nullptr, atb_GenericError_ToString(-1));
+  EXPECT_EQ(nullptr, atb_GenericError_ToString(INT32_MAX));
+}
+
 TEST(AtbErrorTest, NativeAndPortableDomainsAreDistinct) {
   atb_Error generic{};
   atb_GenericError_Set(&generic, K_ATB_ERROR_GENERIC_INVALID_ARGUMENT);

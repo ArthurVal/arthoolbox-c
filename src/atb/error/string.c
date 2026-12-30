@@ -26,8 +26,8 @@ bool atb_Error_FromString(struct atb_StrView str, struct atb_Error *err) {
     return false;
   }
 
-  const struct atb_StrView domain = {str.data, 8};
-  const struct atb_StrView number = {str.data + 9, str.size - 9};
+  const struct atb_StrView domain = atb_StrView_First(str, 8);
+  const struct atb_StrView number = atb_StrView_Last(str, str.size - 9);
   if (domain.data[0] == '+' || number.data[0] == '+' ||
       (number.size > 1 && number.data[0] == '0') ||
       (number.size > 1 && number.data[0] == '-' && number.data[1] == '0')) {
@@ -40,7 +40,7 @@ bool atb_Error_FromString(struct atb_StrView str, struct atb_Error *err) {
                           K_ATB_ERROR_IGNORED) ||
       !atb_String_ToInt_i(number, K_ATB_INT_DEC, &code, NULL,
                           K_ATB_ERROR_IGNORED) ||
-      code < INT32_MIN || code > INT32_MAX) {
+      (code < INT32_MIN) || (code > INT32_MAX)) {
     return false;
   }
 

@@ -13,97 +13,124 @@ extern "C" {
 #define K_ATB_ERROR_GENERIC UINT32_C(1)
 
 /**
- * \brief Portable error conditions with stable identifiers.
+ * \brief Expand \a DO once per distinct generic error code.
+ *
+ * \param[in] DO Macro receiving the unprefixed name token and numeric value,
+ *               starting with DO(SUCCESS, 0). The caller supplies separators.
  *
  * These numbers are part of the serialized format. Assign new values
- * explicitly and never reuse an identifier. Use atb_Error_SetErrno() from
- * atb/error/errno.h to preserve a native system error.
+ * explicitly and never reuse an identifier.
  */
+#define ATB_ERROR_X_FOREACH_GENERIC(DO)      \
+  DO(SUCCESS, 0)                             \
+  DO(INVALID_ARGUMENT, 1)                    \
+  DO(NOT_ENOUGH_MEMORY, 2)                   \
+  DO(IO_ERROR, 3)                            \
+  DO(ADDRESS_FAMILY_NOT_SUPPORTED, 4)        \
+  DO(ADDRESS_IN_USE, 5)                      \
+  DO(ADDRESS_NOT_AVAILABLE, 6)               \
+  DO(ALREADY_CONNECTED, 7)                   \
+  DO(ARGUMENT_LIST_TOO_LONG, 8)              \
+  DO(ARGUMENT_OUT_OF_DOMAIN, 9)              \
+  DO(BAD_ADDRESS, 10)                        \
+  DO(BAD_FILE_DESCRIPTOR, 11)                \
+  DO(BAD_MESSAGE, 12)                        \
+  DO(BROKEN_PIPE, 13)                        \
+  DO(CONNECTION_ABORTED, 14)                 \
+  DO(CONNECTION_ALREADY_IN_PROGRESS, 15)     \
+  DO(CONNECTION_REFUSED, 16)                 \
+  DO(CONNECTION_RESET, 17)                   \
+  DO(CROSS_DEVICE_LINK, 18)                  \
+  DO(DESTINATION_ADDRESS_REQUIRED, 19)       \
+  DO(DEVICE_OR_RESOURCE_BUSY, 20)            \
+  DO(DIRECTORY_NOT_EMPTY, 21)                \
+  DO(EXECUTABLE_FORMAT_ERROR, 22)            \
+  DO(FILE_EXISTS, 23)                        \
+  DO(FILE_TOO_LARGE, 24)                     \
+  DO(FILENAME_TOO_LONG, 25)                  \
+  DO(FUNCTION_NOT_SUPPORTED, 26)             \
+  DO(HOST_UNREACHABLE, 27)                   \
+  DO(IDENTIFIER_REMOVED, 28)                 \
+  DO(ILLEGAL_BYTE_SEQUENCE, 29)              \
+  DO(INAPPROPRIATE_IO_CONTROL_OPERATION, 30) \
+  DO(INTERRUPTED, 31)                        \
+  DO(INVALID_SEEK, 32)                       \
+  DO(IS_A_DIRECTORY, 33)                     \
+  DO(MESSAGE_SIZE, 34)                       \
+  DO(NETWORK_DOWN, 35)                       \
+  DO(NETWORK_RESET, 36)                      \
+  DO(NETWORK_UNREACHABLE, 37)                \
+  DO(NO_BUFFER_SPACE, 38)                    \
+  DO(NO_CHILD_PROCESS, 39)                   \
+  DO(NO_LINK, 40)                            \
+  DO(NO_LOCK_AVAILABLE, 41)                  \
+  DO(NO_MESSAGE_AVAILABLE, 42)               \
+  DO(NO_MESSAGE, 43)                         \
+  DO(NO_PROTOCOL_OPTION, 44)                 \
+  DO(NO_SPACE_ON_DEVICE, 45)                 \
+  DO(NO_SUCH_DEVICE_OR_ADDRESS, 46)          \
+  DO(NO_SUCH_DEVICE, 47)                     \
+  DO(NO_SUCH_FILE_OR_DIRECTORY, 48)          \
+  DO(NO_SUCH_PROCESS, 49)                    \
+  DO(NOT_A_DIRECTORY, 50)                    \
+  DO(NOT_A_SOCKET, 51)                       \
+  DO(NOT_CONNECTED, 52)                      \
+  DO(NOT_SUPPORTED, 53)                      \
+  DO(OPERATION_CANCELED, 54)                 \
+  DO(OPERATION_IN_PROGRESS, 55)              \
+  DO(OPERATION_NOT_PERMITTED, 56)            \
+  DO(OPERATION_NOT_SUPPORTED, 57)            \
+  DO(OPERATION_WOULD_BLOCK, 58)              \
+  DO(OWNER_DEAD, 59)                         \
+  DO(PERMISSION_DENIED, 60)                  \
+  DO(PROTOCOL_ERROR, 61)                     \
+  DO(PROTOCOL_NOT_SUPPORTED, 62)             \
+  DO(READ_ONLY_FILE_SYSTEM, 63)              \
+  DO(RESOURCE_DEADLOCK_WOULD_OCCUR, 64)      \
+  DO(RESOURCE_UNAVAILABLE_TRY_AGAIN, 65)     \
+  DO(RESULT_OUT_OF_RANGE, 66)                \
+  DO(STATE_NOT_RECOVERABLE, 67)              \
+  DO(TEXT_FILE_BUSY, 68)                     \
+  DO(TIMED_OUT, 69)                          \
+  DO(TOO_MANY_FILES_OPEN_IN_SYSTEM, 70)      \
+  DO(TOO_MANY_FILES_OPEN, 71)                \
+  DO(TOO_MANY_LINKS, 72)                     \
+  DO(TOO_MANY_SYMBOLIC_LINK_LEVELS, 73)      \
+  DO(VALUE_TOO_LARGE, 74)                    \
+  DO(WRONG_PROTOCOL_TYPE, 75)                \
+  DO(NO_STREAM_RESOURCES, 76)                \
+  DO(NOT_A_STREAM, 77)                       \
+  DO(STREAM_TIMEOUT, 78)
+
+#define ATB_INTERNAL_ERROR_GENERIC_ENUM(NAME, VALUE) \
+  K_ATB_ERROR_GENERIC_##NAME = VALUE,
+
+/// Portable error conditions. Use atb_Error_SetErrno() for native errors.
 typedef enum {
-  K_ATB_ERROR_GENERIC_SUCCESS = 0,
-  K_ATB_ERROR_GENERIC_INVALID_ARGUMENT = 1,
-  K_ATB_ERROR_GENERIC_NOT_ENOUGH_MEMORY = 2,
-  K_ATB_ERROR_GENERIC_IO_ERROR = 3,
-
-  K_ATB_ERROR_GENERIC_ADDRESS_FAMILY_NOT_SUPPORTED = 4,
-  K_ATB_ERROR_GENERIC_ADDRESS_IN_USE = 5,
-  K_ATB_ERROR_GENERIC_ADDRESS_NOT_AVAILABLE = 6,
-  K_ATB_ERROR_GENERIC_ALREADY_CONNECTED = 7,
-  K_ATB_ERROR_GENERIC_ARGUMENT_LIST_TOO_LONG = 8,
-  K_ATB_ERROR_GENERIC_ARGUMENT_OUT_OF_DOMAIN = 9,
-  K_ATB_ERROR_GENERIC_BAD_ADDRESS = 10,
-  K_ATB_ERROR_GENERIC_BAD_FILE_DESCRIPTOR = 11,
-  K_ATB_ERROR_GENERIC_BAD_MESSAGE = 12,
-  K_ATB_ERROR_GENERIC_BROKEN_PIPE = 13,
-  K_ATB_ERROR_GENERIC_CONNECTION_ABORTED = 14,
-  K_ATB_ERROR_GENERIC_CONNECTION_ALREADY_IN_PROGRESS = 15,
-  K_ATB_ERROR_GENERIC_CONNECTION_REFUSED = 16,
-  K_ATB_ERROR_GENERIC_CONNECTION_RESET = 17,
-  K_ATB_ERROR_GENERIC_CROSS_DEVICE_LINK = 18,
-  K_ATB_ERROR_GENERIC_DESTINATION_ADDRESS_REQUIRED = 19,
-  K_ATB_ERROR_GENERIC_DEVICE_OR_RESOURCE_BUSY = 20,
-  K_ATB_ERROR_GENERIC_DIRECTORY_NOT_EMPTY = 21,
-  K_ATB_ERROR_GENERIC_EXECUTABLE_FORMAT_ERROR = 22,
-  K_ATB_ERROR_GENERIC_FILE_EXISTS = 23,
-  K_ATB_ERROR_GENERIC_FILE_TOO_LARGE = 24,
-  K_ATB_ERROR_GENERIC_FILENAME_TOO_LONG = 25,
-  K_ATB_ERROR_GENERIC_FUNCTION_NOT_SUPPORTED = 26,
-  K_ATB_ERROR_GENERIC_HOST_UNREACHABLE = 27,
-  K_ATB_ERROR_GENERIC_IDENTIFIER_REMOVED = 28,
-  K_ATB_ERROR_GENERIC_ILLEGAL_BYTE_SEQUENCE = 29,
-  K_ATB_ERROR_GENERIC_INAPPROPRIATE_IO_CONTROL_OPERATION = 30,
-  K_ATB_ERROR_GENERIC_INTERRUPTED = 31,
-  K_ATB_ERROR_GENERIC_INVALID_SEEK = 32,
-  K_ATB_ERROR_GENERIC_IS_A_DIRECTORY = 33,
-  K_ATB_ERROR_GENERIC_MESSAGE_SIZE = 34,
-  K_ATB_ERROR_GENERIC_NETWORK_DOWN = 35,
-  K_ATB_ERROR_GENERIC_NETWORK_RESET = 36,
-  K_ATB_ERROR_GENERIC_NETWORK_UNREACHABLE = 37,
-  K_ATB_ERROR_GENERIC_NO_BUFFER_SPACE = 38,
-  K_ATB_ERROR_GENERIC_NO_CHILD_PROCESS = 39,
-  K_ATB_ERROR_GENERIC_NO_LINK = 40,
-  K_ATB_ERROR_GENERIC_NO_LOCK_AVAILABLE = 41,
-  K_ATB_ERROR_GENERIC_NO_MESSAGE_AVAILABLE = 42,
-  K_ATB_ERROR_GENERIC_NO_MESSAGE = 43,
-  K_ATB_ERROR_GENERIC_NO_PROTOCOL_OPTION = 44,
-  K_ATB_ERROR_GENERIC_NO_SPACE_ON_DEVICE = 45,
-  K_ATB_ERROR_GENERIC_NO_SUCH_DEVICE_OR_ADDRESS = 46,
-  K_ATB_ERROR_GENERIC_NO_SUCH_DEVICE = 47,
-  K_ATB_ERROR_GENERIC_NO_SUCH_FILE_OR_DIRECTORY = 48,
-  K_ATB_ERROR_GENERIC_NO_SUCH_PROCESS = 49,
-  K_ATB_ERROR_GENERIC_NOT_A_DIRECTORY = 50,
-  K_ATB_ERROR_GENERIC_NOT_A_SOCKET = 51,
-  K_ATB_ERROR_GENERIC_NOT_CONNECTED = 52,
-  K_ATB_ERROR_GENERIC_NOT_SUPPORTED = 53,
-  K_ATB_ERROR_GENERIC_OPERATION_CANCELED = 54,
-  K_ATB_ERROR_GENERIC_OPERATION_IN_PROGRESS = 55,
-  K_ATB_ERROR_GENERIC_OPERATION_NOT_PERMITTED = 56,
-  K_ATB_ERROR_GENERIC_OPERATION_NOT_SUPPORTED = 57,
-  K_ATB_ERROR_GENERIC_OPERATION_WOULD_BLOCK = 58,
-  K_ATB_ERROR_GENERIC_OWNER_DEAD = 59,
-  K_ATB_ERROR_GENERIC_PERMISSION_DENIED = 60,
-  K_ATB_ERROR_GENERIC_PROTOCOL_ERROR = 61,
-  K_ATB_ERROR_GENERIC_PROTOCOL_NOT_SUPPORTED = 62,
-  K_ATB_ERROR_GENERIC_READ_ONLY_FILE_SYSTEM = 63,
-  K_ATB_ERROR_GENERIC_RESOURCE_DEADLOCK_WOULD_OCCUR = 64,
-  K_ATB_ERROR_GENERIC_RESOURCE_UNAVAILABLE_TRY_AGAIN = 65,
-  K_ATB_ERROR_GENERIC_RESULT_OUT_OF_RANGE = 66,
-  K_ATB_ERROR_GENERIC_STATE_NOT_RECOVERABLE = 67,
-  K_ATB_ERROR_GENERIC_TEXT_FILE_BUSY = 68,
-  K_ATB_ERROR_GENERIC_TIMED_OUT = 69,
-  K_ATB_ERROR_GENERIC_TOO_MANY_FILES_OPEN_IN_SYSTEM = 70,
-  K_ATB_ERROR_GENERIC_TOO_MANY_FILES_OPEN = 71,
-  K_ATB_ERROR_GENERIC_TOO_MANY_LINKS = 72,
-  K_ATB_ERROR_GENERIC_TOO_MANY_SYMBOLIC_LINK_LEVELS = 73,
-  K_ATB_ERROR_GENERIC_VALUE_TOO_LARGE = 74,
-  K_ATB_ERROR_GENERIC_WRONG_PROTOCOL_TYPE = 75,
-
-  /* Deprecated names retained for source compatibility. */
-  K_ATB_ERROR_GENERIC_NO_MSG_AVAILABLE = K_ATB_ERROR_GENERIC_NO_MESSAGE_AVAILABLE,
-  K_ATB_ERROR_GENERIC_NO_STREAM_RESOURCES = 76,
-  K_ATB_ERROR_GENERIC_NOT_A_STREAM = 77,
-  K_ATB_ERROR_GENERIC_STREAM_TIMEOUT = 78,
+  ATB_ERROR_X_FOREACH_GENERIC(ATB_INTERNAL_ERROR_GENERIC_ENUM)
+  /// Deprecated alias for K_ATB_ERROR_GENERIC_NO_MESSAGE_AVAILABLE.
+  K_ATB_ERROR_GENERIC_NO_MSG_AVAILABLE =
+      K_ATB_ERROR_GENERIC_NO_MESSAGE_AVAILABLE
 } ATB_ERROR_GENERIC;
+#undef ATB_INTERNAL_ERROR_GENERIC_ENUM
+
+/**
+ * \brief Get the uppercase name without the K_ATB_ERROR_GENERIC_ prefix.
+ *
+ * \param[in] code Generic code, including the code field of an atb_Error
+ *                 whose category is K_ATB_ERROR_GENERIC.
+ * \return A string literal such as "INVALID_ARGUMENT", or NULL for an
+ *         unknown code. Aliases return the canonical name.
+ */
+static inline const char *atb_GenericError_ToString(atb_ErrorCode_t code) {
+#define ATB_INTERNAL_ERROR_GENERIC_NAME(NAME, VALUE) \
+  case K_ATB_ERROR_GENERIC_##NAME:                   \
+    return #NAME;
+
+  switch (code) { ATB_ERROR_X_FOREACH_GENERIC(ATB_INTERNAL_ERROR_GENERIC_NAME) }
+#undef ATB_INTERNAL_ERROR_GENERIC_NAME
+  return NULL;
+}
 
 /// Store a generic error unless the destination is ignored.
 static inline void atb_GenericError_Set(struct atb_Error *const self,
