@@ -1,7 +1,10 @@
 #include "test_error.hpp"
 
+#include <array>
+
 #include "atb/error/errno.h"
 #include "atb/error/generic.h"
+#include "atb/error/serialize.h"
 #include "utils/format.hpp"
 #include "utils/matchers.hpp"
 #include "utils/random.hpp"
@@ -80,6 +83,39 @@ TEST(AtbErrorTest, PackedRoundTrip) {
     SCOPED_TRACE(value);
     EXPECT_EQ(value, atb_Error_ToU64(atb_Error_FromU64(value)));
   }
+}
+
+TEST(AtbErrorTest, BigEndianBytes) {
+  const auto err = atb_Error_Make(0x01234567, -2);
+  const std::array<uint8_t, 9> expected{
+      0x01, 0x23, 0x45, 0x67, 0xff, 0xff, 0xff, 0xfe, 0xaa};
+  std::array<uint8_t, 9> bytes{};
+  bytes.back() = 0xaa;
+  ASSERT_TRUE(atb_Error_Serialize(err, bytes.data(), bytes.size()));
+  EXPECT_EQ(expected, bytes);
+  atb_Error decoded{};
+  ASSERT_TRUE(atb_Error_Deserialize(bytes.data(), bytes.size(), &decoded));
+  EXPECT_EQ(err, decoded);
+}
+
+TEST(AtbErrorTest, InvalidBinaryBuffersLeaveOutputsUntouched) {
+  std::array<uint8_t, K_ATB_ERROR_SERIALIZED_SIZE> bytes{};
+  const auto before = bytes;
+  auto err = atb_Error_Make(1, -1);
+  EXPECT_FALSE(atb_Error_Serialize(err, nullptr, bytes.size()));
+  EXPECT_FALSE(atb_Error_Deserialize(nullptr, bytes.size(), &err));
+  EXPECT_FALSE(atb_Error_Deserialize(bytes.data(), bytes.size(), nullptr));
+  for (size_t n = 0; n < bytes.size(); ++n) {
+    SCOPED_TRACE(n);
+    EXPECT_FALSE(atb_Error_Serialize(err, bytes.data(), n));
+    EXPECT_EQ(before, bytes);
+    EXPECT_FALSE(atb_Error_Deserialize(bytes.data(), n, &err));
+    EXPECT_EQ(atb_Error_Make(1, -1), err);
+  }
+  ASSERT_TRUE(atb_Error_Serialize(err, bytes.data(), bytes.size()));
+  atb_Error result{};
+  ASSERT_TRUE(atb_Error_Deserialize(bytes.data(), bytes.size(), &result));
+  EXPECT_EQ(err, result);
 }
 
 } // namespace
