@@ -4,7 +4,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#include "atb/error.h"
+#include "atb/error/generic.h"
 #include "atb/export.h"
 #include "atb/span/string.h"
 

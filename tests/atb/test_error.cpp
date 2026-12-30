@@ -1,5 +1,6 @@
 #include "test_error.hpp"
 
+#include "atb/error/generic.h"
 #include "utils/format.hpp"
 #include "utils/matchers.hpp"
 

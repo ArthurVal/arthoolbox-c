@@ -4,7 +4,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 
-#include "atb/error.h"
+#include "atb/error/generic.h"
 
 #if defined(__cplusplus)
 extern "C" {
