@@ -1,23 +1,30 @@
 # arthoolbox-c
 
-## Error values
+ATB is a C11 utility library for working with strings, spans, integers,
+time, memory allocation, and logging. 
 
-Include `atb/error.h` for the eight-byte category/code pair. Compare values
-with `atb_Error_Eq`. A category identifies the domain in which a code
-has meaning. Applications can assign their own IDs with `ATB_ERROR_CATEGORY`.
-Coordinate those IDs between producers and consumers.
+> [!CAUTION]
+> This is currently a WORK IN PROGRESS
 
-| Header                | Category | Meaning               |
-|-----------------------|----------|-----------------------|
-| `atb/error.h`         | `0`      | Raw signed code       |
-| `atb/error/generic.h` | `1`      | Stable ATB conditions |
-| `atb/error/errno.h`   | `2`      | Native system codes   |
+## Build
 
-Use `atb_GenericError_Set` for portable conditions and `atb_Error_SetErrno`
-to preserve a native error. A native code requires the source platform's
-numbering convention to interpret it. Neither encoding translates categories.
+From the repository root, use a C11 compiler and CMake 3.15 or newer.
 
-`atb/error/serialize.h` writes eight bytes in big-endian order, category
-first. `atb/error/string.h` formats eight hex digits followed by a colon
-and the signed decimal code. For example, `00000001:1` represents
-`K_ATB_ERROR_GENERIC_INVALID_ARGUMENT`.
+```sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+```
+
+## Run the tests
+
+Tests also require a C++17 compiler and GoogleTest with GoogleMock.
+
+```sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DATB_ENABLE_TESTING=ON
+cmake --build build
+ctest --test-dir build --output-on-failure
+```
+
+## Documentation
+
+[Apache License 2.0](LICENSE)
