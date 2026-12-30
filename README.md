@@ -1,5 +1,7 @@
 # arthoolbox-c
 
+[![Linux CI](https://github.com/ArthurVal/arthoolbox-c/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/ArthurVal/arthoolbox-c/actions/workflows/ci.yml)
+
 ATB is a C11 utility library for working with strings, spans, integers,
 time, memory allocation, and logging. 
 

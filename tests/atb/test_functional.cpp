@@ -51,10 +51,10 @@ TEST(AtbFunctionalTest, InvokeUnsafely) {
 
   using mock_t = MockCallable<void, int>;
 
-  {
-    mock_t::callable_t invalid = K_ATB_INIT_BIND_NULL;
-    EXPECT_DEATH({ ATB_INVOKE_UNSAFELY(invalid, 5); }, "");
-  }
+  // A callable can have a null context, but its function must be valid.
+  const MockCallable<int, int>::callable_t stateless = {
+      [](void *, int value) { return value + 1; }, nullptr};
+  EXPECT_EQ(6, ATB_INVOKE_UNSAFELY(stateless, 5));
 
   mock_t mock;
   EXPECT_CALL(mock, Call(3)).WillRepeatedly(Return()).RetiresOnSaturation();

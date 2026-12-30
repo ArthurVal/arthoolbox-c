@@ -14,8 +14,6 @@ struct AtbIntsTest : testing::Test {
 
   static constexpr auto Max() { return std::numeric_limits<T>::max(); }
   static constexpr auto Min() { return std::numeric_limits<T>::min(); }
-  static constexpr auto IsSigned() { return std::is_signed_v<T>; }
-  static constexpr auto IsUnsigned() { return !IsSigned(); }
 
   void TearDown() override {}
   virtual ~AtbIntsTest() {}
@@ -63,7 +61,7 @@ TYPED_TEST(AtbIntsTest, Add_IsOverflowing) {
   EXPECT_FALSE(Add_IsOverflowing<TypeParam>(this->Min(), this->Max()));
   EXPECT_FALSE(Add_IsOverflowing<TypeParam>(this->Max(), this->Min()));
 
-  if constexpr (this->IsSigned()) {
+  if constexpr (std::is_signed_v<TypeParam>) {
     EXPECT_FALSE(Add_IsOverflowing<TypeParam>(-1, this->Max()));
     EXPECT_FALSE(Add_IsOverflowing<TypeParam>(this->Max(), -1));
 
@@ -103,7 +101,7 @@ TYPED_TEST(AtbIntsTest, Add_IsUnderflowing) {
   EXPECT_FALSE(Add_IsUnderflowing<TypeParam>(this->Min(), this->Max()));
   EXPECT_FALSE(Add_IsUnderflowing<TypeParam>(this->Max(), this->Min()));
 
-  if constexpr (this->IsSigned()) {
+  if constexpr (std::is_signed_v<TypeParam>) {
     EXPECT_TRUE(Add_IsUnderflowing<TypeParam>(this->Min(), this->Min()));
 
     EXPECT_TRUE(Add_IsUnderflowing<TypeParam>(this->Min(), -1));
@@ -144,7 +142,7 @@ TYPED_TEST(AtbIntsTest, Sub_IsOverflowing) {
 
   EXPECT_FALSE(Sub_IsOverflowing<TypeParam>(this->Min(), this->Max()));
 
-  if constexpr (this->IsSigned()) {
+  if constexpr (std::is_signed_v<TypeParam>) {
     EXPECT_TRUE(Sub_IsOverflowing<TypeParam>(this->Max(), this->Min()));
 
     EXPECT_TRUE(Sub_IsOverflowing<TypeParam>(1, this->Min()));
@@ -184,7 +182,7 @@ TYPED_TEST(AtbIntsTest, Sub_IsUnderflowing) {
   EXPECT_TRUE(Sub_IsUnderflowing<TypeParam>(this->Min(), this->Max()));
   EXPECT_FALSE(Sub_IsUnderflowing<TypeParam>(this->Max(), this->Min()));
 
-  if constexpr (this->IsSigned()) {
+  if constexpr (std::is_signed_v<TypeParam>) {
     EXPECT_FALSE(Sub_IsUnderflowing<TypeParam>(0, this->Max()));
     EXPECT_FALSE(Sub_IsUnderflowing<TypeParam>(100, this->Max()));
 
@@ -236,7 +234,7 @@ TYPED_TEST(AtbIntsTest, Mul_IsOverflowing) {
   EXPECT_FALSE(Mul_IsOverflowing<TypeParam>(this->Min(), this->Max()));
   EXPECT_FALSE(Mul_IsOverflowing<TypeParam>(this->Max(), this->Min()));
 
-  if constexpr (this->IsSigned()) {
+  if constexpr (std::is_signed_v<TypeParam>) {
     EXPECT_TRUE(Mul_IsOverflowing<TypeParam>(this->Min(), -1));
     EXPECT_TRUE(Mul_IsOverflowing<TypeParam>(-1, this->Min()));
 
@@ -272,7 +270,7 @@ TYPED_TEST(AtbIntsTest, Mul_IsUnderflowing) {
   EXPECT_FALSE(Mul_IsUnderflowing<TypeParam>(this->Max(), 2));
   EXPECT_FALSE(Mul_IsUnderflowing<TypeParam>(this->Max(), 100));
 
-  if constexpr (this->IsSigned()) {
+  if constexpr (std::is_signed_v<TypeParam>) {
     EXPECT_TRUE(Mul_IsUnderflowing<TypeParam>(this->Min(), this->Max()));
     EXPECT_TRUE(Mul_IsUnderflowing<TypeParam>(this->Max(), this->Min()));
 
@@ -329,7 +327,7 @@ TYPED_TEST(AtbIntsTest, Add_Safely) {
   EXPECT_FALSE(Add_Safely<TypeParam>(this->Max(), 20, &res));
   EXPECT_EQ(res, 0);
 
-  if constexpr (this->IsSigned()) {
+  if constexpr (std::is_signed_v<TypeParam>) {
     res = 0;
     EXPECT_TRUE(Add_Safely<TypeParam>(this->Max(), -20, &res));
     EXPECT_EQ(res, this->Max() - 20);
@@ -380,7 +378,7 @@ TYPED_TEST(AtbIntsTest, Sub_Safely) {
   EXPECT_FALSE(Sub_Safely<TypeParam>(this->Min(), 20, &res));
   EXPECT_EQ(res, 0);
 
-  if constexpr (this->IsSigned()) {
+  if constexpr (std::is_signed_v<TypeParam>) {
     res = 0;
     EXPECT_TRUE(Sub_Safely<TypeParam>(this->Min(), -20, &res));
     EXPECT_EQ(res, this->Min() + 20);
@@ -431,7 +429,7 @@ TYPED_TEST(AtbIntsTest, Mul_Safely) {
   EXPECT_FALSE(Mul_Safely<TypeParam>(this->Max(), 2, &res));
   EXPECT_EQ(res, 0);
 
-  if constexpr (this->IsSigned()) {
+  if constexpr (std::is_signed_v<TypeParam>) {
     res = 0;
     EXPECT_TRUE(Mul_Safely<TypeParam>(-3, -2, &res));
     EXPECT_EQ(res, 6);
@@ -491,7 +489,7 @@ TYPED_TEST(AtbIntsTest, Add_Saturate) {
   EXPECT_FALSE(Add_Saturate<TypeParam>(this->Max(), 20, &res));
   EXPECT_EQ(res, this->Max());
 
-  if constexpr (this->IsSigned()) {
+  if constexpr (std::is_signed_v<TypeParam>) {
     res = 0;
     EXPECT_TRUE(Add_Saturate<TypeParam>(this->Max(), -20, &res));
     EXPECT_EQ(res, this->Max() - 20);
@@ -542,7 +540,7 @@ TYPED_TEST(AtbIntsTest, Sub_Saturate) {
   EXPECT_FALSE(Sub_Saturate<TypeParam>(this->Min(), 20, &res));
   EXPECT_EQ(res, this->Min());
 
-  if constexpr (this->IsSigned()) {
+  if constexpr (std::is_signed_v<TypeParam>) {
     res = 0;
     EXPECT_TRUE(Sub_Saturate<TypeParam>(this->Min(), -20, &res));
     EXPECT_EQ(res, this->Min() + 20);
@@ -593,7 +591,7 @@ TYPED_TEST(AtbIntsTest, Mul_Saturate) {
   EXPECT_FALSE(Mul_Saturate<TypeParam>(this->Max(), 2, &res));
   EXPECT_EQ(res, this->Max());
 
-  if constexpr (this->IsSigned()) {
+  if constexpr (std::is_signed_v<TypeParam>) {
     res = 0;
     EXPECT_TRUE(Mul_Saturate<TypeParam>(-3, -2, &res));
     EXPECT_EQ(res, 6);
