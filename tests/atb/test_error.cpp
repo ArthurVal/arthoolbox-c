@@ -126,6 +126,21 @@ TEST(AtbErrorTest, FourCharacterCategory) {
             atb_Error_ToU64(atb_Error_Make(curl, 7)));
 }
 
+TEST(AtbErrorTest, NativeAndPortableDomainsAreDistinct) {
+  atb_Error generic{};
+  atb_GenericError_Set(&generic, K_ATB_ERROR_GENERIC_INVALID_ARGUMENT);
+  EXPECT_EQ(UINT64_C(0x0000000100000001), atb_Error_ToU64(generic));
+
+  atb_Error native{};
+  atb_Error_SetErrno(&native, generic.code);
+  EXPECT_EQ(generic.code, native.code);
+  EXPECT_NE(generic.category, native.category);
+  EXPECT_FALSE(atb_Error_Eq(generic, native));
+
+  atb_Error_SetErrno(&native, EDOM);
+  EXPECT_TRUE(atb_Error_Is(native, K_ATB_ERROR_ERRNO, EDOM));
+}
+
 } // namespace
 
 } // namespace atb
