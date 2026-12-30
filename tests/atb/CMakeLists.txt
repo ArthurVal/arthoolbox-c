@@ -16,6 +16,8 @@ add_executable(${PROJECT_NAME}-test
   test_allocator_default.cpp
   test_functional.cpp
   test_logging_level.cpp
+  test_logging_event.cpp
+  test_logging_record.cpp
 )
 
 target_include_directories(${PROJECT_NAME}-test
