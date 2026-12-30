@@ -1,3 +1,6 @@
+/** \file
+ *  \brief Error values identified by a domain and a signed code.
+ */
 #pragma once
 
 #include <assert.h>
@@ -32,47 +35,45 @@ static_assert(offsetof(struct atb_Error, code) == 4, "Unexpected code offset");
 
 /* Constant ****************************************************************/
 
-/// Sentinel value used to signal that we wish to ignore an error when calling a
-/// function
-#define K_ATB_ERROR_IGNORED (struct atb_Error *)NULL
-
-/* Operations **************************************************************/
-
-/**
- *  \return bool True whenever the error is IGNORED. False otherwise.
- *  \important An ignored error is not usable what so ever.
- */
-static inline bool atb_Error_IsIgnored(struct atb_Error const *const self);
-
-/* -- Setting **************************************************************/
-
-/**
- *  \brief Set the underlying error to the category/code pair, IFF the error is
- *         not ignored.
- *
- *  \param[in] cat The new category associated to the error code
- *  \param[in] code The corresponding error code of this error
- */
-static inline void atb_Error_Set(struct atb_Error *const self,
-                                 atb_ErrorCategory_t cat, atb_ErrorCode_t code);
+/// Pass as an optional error destination to discard diagnostics.
+#define K_ATB_ERROR_IGNORED ((struct atb_Error *)NULL)
 
 /// Category for codes with no associated domain.
 #define K_ATB_ERROR_RAW UINT32_C(0)
 
-/*****************************************************************************/
-/*                         STATIC INLINE DEFINITIONS                         */
-/*****************************************************************************/
+/// Initialize an error, including in static storage.
+#define atb_Error_INIT(category_, code_) {(category_), (code_)}
 
+/// Construct an error. Unknown categories and all signed codes are allowed.
+static inline struct atb_Error atb_Error_Make(atb_ErrorCategory_t category,
+                                               atb_ErrorCode_t code) {
+  const struct atb_Error err = atb_Error_INIT(category, code);
+  return err;
+}
+
+/// Test an exact category and code pair.
+static inline bool atb_Error_Is(struct atb_Error err,
+                                atb_ErrorCategory_t category,
+                                atb_ErrorCode_t code) {
+  return err.category == category && err.code == code;
+}
+
+/// Compare both fields without translating between categories.
+static inline bool atb_Error_Eq(struct atb_Error lhs, struct atb_Error rhs) {
+  return atb_Error_Is(lhs, rhs.category, rhs.code);
+}
+
+/// Return true for a NULL output pointer.
 static inline bool atb_Error_IsIgnored(struct atb_Error const *const self) {
   return self == K_ATB_ERROR_IGNORED;
 }
 
+/// Store the pair if the caller supplied a destination.
 static inline void atb_Error_Set(struct atb_Error *const self,
                                  atb_ErrorCategory_t cat,
                                  atb_ErrorCode_t code) {
   if (!atb_Error_IsIgnored(self)) {
-    self->category = cat;
-    self->code = code;
+    *self = atb_Error_Make(cat, code);
   }
 }
 

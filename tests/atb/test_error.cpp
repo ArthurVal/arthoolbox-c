@@ -47,6 +47,16 @@ TEST(AtbErrorTest, NativeCodes) {
   atb_Error_SetErrno(K_ATB_ERROR_IGNORED, EDOM);
 }
 
+TEST(AtbErrorTest, ConstructionAndExactEquality) {
+  static const atb_Error expected = atb_Error_INIT(UINT32_MAX, INT32_MIN);
+  const auto err = atb_Error_Make(UINT32_MAX, INT32_MIN);
+  EXPECT_EQ(expected, err);
+  EXPECT_TRUE(atb_Error_Is(err, UINT32_MAX, INT32_MIN));
+  EXPECT_TRUE(atb_Error_Eq(err, expected));
+  EXPECT_FALSE(atb_Error_Eq(err, atb_Error_Make(0, INT32_MIN)));
+  EXPECT_FALSE(atb_Error_Is(err, UINT32_MAX, 0));
+}
+
 } // namespace
 
 } // namespace atb
