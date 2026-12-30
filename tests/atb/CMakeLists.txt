@@ -5,6 +5,7 @@ add_executable(${PROJECT_NAME}-test
   test_array.cpp
   test_compare.cpp
   test_error.cpp
+  test_error_string.cpp
   test_ints.cpp
   test_ratio.cpp
   test_time.cpp

@@ -1,4 +1,5 @@
 add_library(${PROJECT_NAME}
+  error/string.c
   logging/level.c
   logging/sink/file.c
   ratio.c
