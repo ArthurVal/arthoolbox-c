@@ -1,4 +1,5 @@
 add_library(${PROJECT_NAME}
+  logging/level.c
   ratio.c
   time.c
   span/ints.c
