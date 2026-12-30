@@ -16,48 +16,21 @@ concurrency:
 
 jobs:
   build:
-    name: ${{ matrix.compiler.cc }} / ${{ matrix.profile }}
+    name: ${{ matrix.preset }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        compiler:
-          - { cc: gcc, cxx: g++ }
-          - { cc: clang, cxx: clang++ }
-        profile: [Debug, Release]
-        include:
-          - compiler: { cc: clang, cxx: clang++ }
-            profile: Sanitizers
+        preset: [gcc-debug, gcc-release, clang-debug, clang-release, clang-sanitize]
 
     env:
-      UBSAN_OPTIONS: print_stacktrace=1
+      CMAKE_BUILD_PARALLEL_LEVEL: 2
 
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
 
-      - name: Configure
-        env:
-          CC: ${{ matrix.compiler.cc }}
-          CXX: ${{ matrix.compiler.cxx }}
-        run: >
-          cmake -S . -B build
-          -DCMAKE_BUILD_TYPE=${{ matrix.profile == 'Sanitizers' && 'Debug' || matrix.profile }}
-          -DATB_ENABLE_SANITIZERS=${{ matrix.profile == 'Sanitizers' && 'ON' || 'OFF' }}
-          -DATB_ENABLE_TESTING=ON
-          -DATB_TESTING_GTEST_URL=https://github.com/google/googletest/archive/v1.17.0.zip
-
-      - name: Build
-        run: cmake --build build --parallel 2
-
-      - name: Test
-        shell: bash
-        run: |
-          # EXPECT_DEBUG_DEATH executes invalid calls when NDEBUG disables assertions.
-          args=()
-          if [[ "${{ matrix.profile }}" == Release ]]; then
-            args+=(-E DeathTest)
-          fi
-          ctest --test-dir build --parallel 2 --output-on-failure --no-tests=error "${args[@]}"
+      - name: Configure, build and test
+        run: cmake --workflow --preset ${{ matrix.preset }}

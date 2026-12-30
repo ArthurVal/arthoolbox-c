@@ -1,0 +1,161 @@
+{
+  "version": 6,
+  "configurePresets": [
+    {
+      "name": "base",
+      "hidden": true,
+      "generator": "Unix Makefiles",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "cacheVariables": {
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"
+      }
+    },
+    {
+      "name": "tests",
+      "hidden": true,
+      "inherits": "base",
+      "cacheVariables": {
+        "ATB_ENABLE_TESTING": "ON",
+        "ATB_TESTING_GTEST_URL": "https://github.com/google/googletest/archive/v1.17.0.zip"
+      }
+    },
+    {
+      "name": "gcc",
+      "hidden": true,
+      "inherits": "tests",
+      "cacheVariables": {
+        "CMAKE_C_COMPILER": "gcc",
+        "CMAKE_CXX_COMPILER": "g++"
+      }
+    },
+    {
+      "name": "clang",
+      "hidden": true,
+      "inherits": "tests",
+      "cacheVariables": {
+        "CMAKE_C_COMPILER": "clang",
+        "CMAKE_CXX_COMPILER": "clang++"
+      }
+    },
+    {
+      "name": "debug",
+      "hidden": true,
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug" }
+    },
+    {
+      "name": "release",
+      "hidden": true,
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
+    },
+    {
+      "name": "sanitize",
+      "hidden": true,
+      "inherits": "debug",
+      "cacheVariables": { "ATB_ENABLE_SANITIZERS": "ON" },
+      "environment": { "UBSAN_OPTIONS": "print_stacktrace=1" }
+    },
+    {
+      "name": "production",
+      "description": "Build an optimized, installable C library using the system compiler.",
+      "inherits": ["base", "release"],
+      "cacheVariables": {
+        "ATB_ENABLE_TESTING": "OFF",
+        "ATB_ENABLE_SANITIZERS": "OFF",
+        "ATB_ENABLE_INSTALL": "ON"
+      }
+    },
+    { "name": "gcc-debug", "inherits": ["gcc", "debug"] },
+    { "name": "gcc-release", "inherits": ["gcc", "release"] },
+    { "name": "gcc-sanitize", "inherits": ["gcc", "sanitize"] },
+    { "name": "clang-debug", "inherits": ["clang", "debug"] },
+    { "name": "clang-release", "inherits": ["clang", "release"] },
+    { "name": "clang-sanitize", "inherits": ["clang", "sanitize"] }
+  ],
+  "buildPresets": [
+    { "name": "production", "configurePreset": "production", "targets": ["atb"] },
+    { "name": "gcc-debug", "configurePreset": "gcc-debug" },
+    { "name": "gcc-release", "configurePreset": "gcc-release" },
+    { "name": "gcc-sanitize", "configurePreset": "gcc-sanitize" },
+    { "name": "clang-debug", "configurePreset": "clang-debug" },
+    { "name": "clang-release", "configurePreset": "clang-release" },
+    { "name": "clang-sanitize", "configurePreset": "clang-sanitize" }
+  ],
+  "testPresets": [
+    {
+      "name": "base",
+      "hidden": true,
+      "output": { "outputOnFailure": true },
+      "execution": { "jobs": 2, "noTestsAction": "error" }
+    },
+    {
+      "name": "release",
+      "hidden": true,
+      "inherits": "base",
+      "description": "Skip assertion death tests because NDEBUG disables assertions.",
+      "filter": { "exclude": { "name": "DeathTest" } }
+    },
+    { "name": "gcc-debug", "inherits": "base", "configurePreset": "gcc-debug" },
+    { "name": "gcc-release", "inherits": "release", "configurePreset": "gcc-release" },
+    { "name": "gcc-sanitize", "inherits": "base", "configurePreset": "gcc-sanitize" },
+    { "name": "clang-debug", "inherits": "base", "configurePreset": "clang-debug" },
+    { "name": "clang-release", "inherits": "release", "configurePreset": "clang-release" },
+    { "name": "clang-sanitize", "inherits": "base", "configurePreset": "clang-sanitize" }
+  ],
+  "workflowPresets": [
+    {
+      "name": "production",
+      "steps": [
+        { "type": "configure", "name": "production" },
+        { "type": "build", "name": "production" }
+      ]
+    },
+    {
+      "name": "gcc-debug",
+      "steps": [
+        { "type": "configure", "name": "gcc-debug" },
+        { "type": "build", "name": "gcc-debug" },
+        { "type": "test", "name": "gcc-debug" }
+      ]
+    },
+    {
+      "name": "gcc-release",
+      "steps": [
+        { "type": "configure", "name": "gcc-release" },
+        { "type": "build", "name": "gcc-release" },
+        { "type": "test", "name": "gcc-release" }
+      ]
+    },
+    {
+      "name": "gcc-sanitize",
+      "steps": [
+        { "type": "configure", "name": "gcc-sanitize" },
+        { "type": "build", "name": "gcc-sanitize" },
+        { "type": "test", "name": "gcc-sanitize" }
+      ]
+    },
+    {
+      "name": "clang-debug",
+      "steps": [
+        { "type": "configure", "name": "clang-debug" },
+        { "type": "build", "name": "clang-debug" },
+        { "type": "test", "name": "clang-debug" }
+      ]
+    },
+    {
+      "name": "clang-release",
+      "steps": [
+        { "type": "configure", "name": "clang-release" },
+        { "type": "build", "name": "clang-release" },
+        { "type": "test", "name": "clang-release" }
+      ]
+    },
+    {
+      "name": "clang-sanitize",
+      "steps": [
+        { "type": "configure", "name": "clang-sanitize" },
+        { "type": "build", "name": "clang-sanitize" },
+        { "type": "test", "name": "clang-sanitize" }
+      ]
+    }
+  ]
+}
