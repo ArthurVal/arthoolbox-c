@@ -1,9 +1,10 @@
 #pragma once
 
 #include <ostream>
+#include <string_view>
 
 #include "atb/span.h"
-#include "utils.hpp"
+#include "utils/traits.hpp"
 
 namespace atb {
 
@@ -16,8 +17,9 @@ using HasMember_size = decltype(std::declval<T>().size);
 } // namespace details
 
 template <class T>
-struct IsSpan : std::conjunction<HasTrait<details::HasMember_data, T>,
-                                 HasTrait<details::HasMember_size, T>> {};
+struct IsSpan : std::conjunction<utils::HasTrait<details::HasMember_data, T>,
+                                 utils::HasTrait<details::HasMember_size, T>> {
+};
 
 template <class T>
 constexpr bool IsSpan_v = IsSpan<T>::value;
@@ -55,8 +57,8 @@ auto StreamSpanLayoutTo(Sink &sink, T span) -> Sink & {
 }
 
 template <class Sink, class T>
-auto StreamSpanContentTo(Sink &sink, T span,
-                         std::string_view sep = ", ") -> Sink & {
+auto StreamSpanContentTo(Sink &sink, T span, std::string_view sep = ", ")
+    -> Sink & {
   static_assert(IsSpan_v<T>);
 
   if (span.data != nullptr) {
@@ -83,5 +85,5 @@ auto StreamSpanTo(Sink &sink, T span) -> Sink & {
 
 } // namespace atb
 
-auto operator<<(std::ostream &os,
-                const atb_View_Copy_Opt_t &opt) -> std::ostream &;
+auto operator<<(std::ostream &os, const atb_View_Copy_Opt_t &opt)
+    -> std::ostream &;

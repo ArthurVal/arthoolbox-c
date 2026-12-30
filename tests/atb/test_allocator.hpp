@@ -2,7 +2,6 @@
 
 #include "atb/allocator.h"
 #include "test_error.hpp"
-#include "utils.hpp"
 
 namespace atb {
 

@@ -1,9 +1,10 @@
 #pragma once
 
 #include <optional>
+#include <ostream>
+#include <string_view>
 
 #include "atb/compare.h"
-#include "utils.hpp"
 
 namespace atb {
 

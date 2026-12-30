@@ -1,11 +1,10 @@
 #include "test_logging_level.hpp"
 
 #include <algorithm>
-#include <iostream>
 #include <iterator>
-#include <random>
 
 #include "gtest/gtest.h"
+#include "utils/random.hpp"
 
 auto operator<<(std::ostream &os, ATB_LOG_LVL lvl) -> std::ostream & {
   const char *name = atb_LogLvl_ToString(lvl);
@@ -49,15 +48,12 @@ TEST(AtbLoggingLevelTest, InvalidLevels) {
 }
 
 TEST(AtbLoggingLevelTest, RandomInvalidLevels) {
-  const int seed = testing::UnitTest::GetInstance()->random_seed();
-  std::cout << "GoogleTest seed = " << seed << std::endl;
-  SCOPED_TRACE(testing::Message() << "--gtest_random_seed=" << seed);
-  std::mt19937 rng(seed);
+  utils::Random rng;
 
   // The C++ range of this unfixed enum is 0..63 (largest enumerator is 60).
   // Casting arbitrary integers outside that range would be undefined.
   for (int sample = 0; sample < 256; ++sample) {
-    const int value = static_cast<int>(rng() & 63u);
+    const int value = rng.UniformInt(0, 63);
     if (std::none_of(
             std::begin(levels), std::end(levels),
             [value](const auto &level) { return level.value == value; })) {

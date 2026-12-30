@@ -2,6 +2,8 @@
 
 #include <iomanip>
 
+#include "gtest/gtest.h"
+
 namespace atb {
 namespace {
 

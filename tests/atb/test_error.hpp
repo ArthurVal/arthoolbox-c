@@ -3,7 +3,7 @@
 #include <ostream>
 
 #include "atb/error.h"
-#include "utils.hpp"
+#include "utils/matchers.hpp"
 
 auto operator<<(std::ostream &os, const atb_Error &err) -> std::ostream &;
 auto operator<<(std::ostream &os, const atb_Error *const err) -> std::ostream &;

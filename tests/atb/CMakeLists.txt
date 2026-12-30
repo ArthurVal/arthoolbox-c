@@ -20,7 +20,7 @@ add_executable(${PROJECT_NAME}-test
 
 target_include_directories(${PROJECT_NAME}-test
   PRIVATE
-    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}>
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/..>
     $<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}>
 )
 

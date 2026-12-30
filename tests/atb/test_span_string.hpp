@@ -4,6 +4,7 @@
 
 #include "atb/span/string.h"
 #include "test_span.hpp"
+#include "utils/matchers.hpp"
 
 auto operator<<(std::ostream &os, atb_StrSpan span) -> std::ostream &;
 auto operator<<(std::ostream &os, atb_StrView view) -> std::ostream &;

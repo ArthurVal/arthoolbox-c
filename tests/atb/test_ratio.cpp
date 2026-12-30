@@ -2,6 +2,8 @@
 
 #include <limits>
 
+#include "utils/format.hpp"
+
 namespace atb {
 namespace {
 
@@ -577,7 +579,7 @@ TEST(AtbRatioTest, Comparisons) {
            std::array{atb_Ratio{0, k_max}, atb_Ratio{0, 1}},
            std::array{atb_Ratio{0, k_max}, atb_Ratio{0, 5}},
        }) {
-    SCOPED_TRACE(ToString(NVALUE(lhs), NVALUE(rhs)));
+    SCOPED_TRACE(utils::ToString(NVALUE(lhs), NVALUE(rhs)));
 
     cmp = K_ATB_CMP_GREATER;
     EXPECT_TRUE(atb_Ratio_Compare(lhs, rhs, &cmp));
@@ -595,7 +597,7 @@ TEST(AtbRatioTest, Comparisons) {
            std::array{atb_Ratio{394, 2}, atb_Ratio{2, 4}},
            std::array{atb_Ratio{0, k_max}, atb_Ratio{1, 5}},
        }) {
-    SCOPED_TRACE(ToString(NVALUE(lhs), NVALUE(rhs)));
+    SCOPED_TRACE(utils::ToString(NVALUE(lhs), NVALUE(rhs)));
 
     cmp = K_ATB_CMP_EQUAL;
     EXPECT_TRUE(atb_Ratio_Compare(lhs, rhs, &cmp));
@@ -613,7 +615,7 @@ TEST(AtbRatioTest, Comparisons) {
            std::array{atb_Ratio{1, 5}, atb_Ratio{0, 2}},
            std::array{atb_Ratio{1, 5}, atb_Ratio{0, k_max}},
        }) {
-    SCOPED_TRACE(ToString(NVALUE(lhs), NVALUE(rhs)));
+    SCOPED_TRACE(utils::ToString(NVALUE(lhs), NVALUE(rhs)));
 
     EXPECT_FALSE(atb_Ratio_Eq(lhs, rhs));
     EXPECT_TRUE(atb_Ratio_Ne(lhs, rhs));
@@ -636,7 +638,7 @@ TEST(AtbRatioTest, Comparisons) {
            std::array{atb_Ratio{0, 2}, atb_Ratio{1, 5}},
            std::array{atb_Ratio{0, k_max}, atb_Ratio{1, 5}},
        }) {
-    SCOPED_TRACE(ToString(NVALUE(lhs), NVALUE(rhs)));
+    SCOPED_TRACE(utils::ToString(NVALUE(lhs), NVALUE(rhs)));
 
     EXPECT_FALSE(atb_Ratio_Eq(lhs, rhs));
     EXPECT_TRUE(atb_Ratio_Ne(lhs, rhs));
@@ -657,7 +659,7 @@ TEST(AtbRatioTest, Comparisons) {
            std::array{atb_Ratio{k_max, 2}, atb_Ratio{k_min, k_max}},
            std::array{atb_Ratio{k_min, k_max}, atb_Ratio{k_max, 2}},
        }) {
-    SCOPED_TRACE(ToString(NVALUE(lhs), NVALUE(rhs)));
+    SCOPED_TRACE(utils::ToString(NVALUE(lhs), NVALUE(rhs)));
 
     cmp = 20;
     EXPECT_FALSE(atb_Ratio_Compare(lhs, rhs, &cmp));

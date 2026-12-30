@@ -1,4 +1,6 @@
 #include "test_time.hpp"
+
+#include "utils/format.hpp"
 using namespace std::chrono_literals;
 
 namespace atb {
@@ -36,7 +38,7 @@ TEST(AtbTimeTest, Set) {
            K_ATB_MONTHS,
            K_ATB_YEARS,
        }) {
-    SCOPED_TRACE(ToString(NVALUE(ratio)));
+    SCOPED_TRACE(utils::ToString(NVALUE(ratio)));
 
     ts = {-1, -1};
     EXPECT_TRUE(atb_timespec_Set(&ts, 0, ratio));
@@ -126,7 +128,7 @@ TEST(AtbTimeTest, Compare) {
            std::array{timespec{-3, -2}, timespec{-3, -2}},
            std::array{ToTimespec(10s), ToTimespec(10000ms)},
        }) {
-    SCOPED_TRACE(ToString(NVALUE(lhs), NVALUE(rhs)));
+    SCOPED_TRACE(utils::ToString(NVALUE(lhs), NVALUE(rhs)));
 
     EXPECT_EQ(K_ATB_CMP_EQUAL, atb_timespec_Compare(lhs, rhs));
     EXPECT_TRUE(atb_timespec_Eq(lhs, rhs));
@@ -144,7 +146,7 @@ TEST(AtbTimeTest, Compare) {
            std::array{timespec{1, -2}, timespec{-1, -2}},
            std::array{ToTimespec(10s), ToTimespec(10ms)},
        }) {
-    SCOPED_TRACE(ToString(NVALUE(lhs), NVALUE(rhs)));
+    SCOPED_TRACE(utils::ToString(NVALUE(lhs), NVALUE(rhs)));
 
     EXPECT_NE(K_ATB_CMP_EQUAL, atb_timespec_Compare(lhs, rhs));
     EXPECT_FALSE(atb_timespec_Eq(lhs, rhs));
@@ -161,7 +163,7 @@ TEST(AtbTimeTest, Compare) {
            std::array{timespec{-1, 4}, timespec{-20, 40}},
            std::array{ToTimespec(10s), ToTimespec(10ms)},
        }) {
-    SCOPED_TRACE(ToString(NVALUE(lhs), NVALUE(rhs)));
+    SCOPED_TRACE(utils::ToString(NVALUE(lhs), NVALUE(rhs)));
 
     EXPECT_FALSE(atb_timespec_Eq(lhs, rhs));
     EXPECT_TRUE(atb_timespec_Ne(lhs, rhs));
@@ -184,7 +186,7 @@ TEST(AtbTimeTest, Compare) {
            std::array{timespec{-20, 40}, timespec{-1, 4}},
            std::array{ToTimespec(10us), ToTimespec(10ms)},
        }) {
-    SCOPED_TRACE(ToString(NVALUE(lhs), NVALUE(rhs)));
+    SCOPED_TRACE(utils::ToString(NVALUE(lhs), NVALUE(rhs)));
 
     EXPECT_FALSE(atb_timespec_Eq(lhs, rhs));
     EXPECT_TRUE(atb_timespec_Ne(lhs, rhs));
@@ -272,7 +274,7 @@ TEST(AtbTimeTest, RetryCall) {
 
   auto expected = (count * delay);
   EXPECT_LE(abs(elapsed - expected), expected * 0.05) // 5% error ?
-      << ToString(NVALUE(elapsed), NVALUE(expected));
+      << utils::ToString(NVALUE(elapsed), NVALUE(expected));
 
   ASSERT_GE(stamps.size(), 1);
   EXPECT_EQ(stamps.size(), count + 1);
@@ -291,7 +293,7 @@ TEST(AtbTimeTest, RetryCall) {
     // Compare to the expected value
     expected = delay;
     EXPECT_LE(abs(elapsed - expected), expected * 0.05) // 5% error ?
-        << ToString(NVALUE(elapsed), NVALUE(expected));
+        << utils::ToString(NVALUE(elapsed), NVALUE(expected));
   }
 }
 

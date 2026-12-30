@@ -5,6 +5,7 @@
 #include <numeric>
 
 #include "test_compare.hpp"
+#include "utils/matchers.hpp"
 
 auto operator<<(std::ostream &os, const atb_View_Copy_Opt_t &opt)
     -> std::ostream & {

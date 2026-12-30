@@ -4,7 +4,7 @@
 
 #include "atb/ratio.h"
 #include "test_compare.hpp"
-#include "utils.hpp"
+#include "utils/matchers.hpp"
 
 constexpr auto operator==(atb_Ratio lhs, atb_Ratio rhs) -> bool {
   return (lhs.num == rhs.num) && (lhs.den == rhs.den);

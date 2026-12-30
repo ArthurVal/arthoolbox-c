@@ -1,5 +1,8 @@
 #include "test_error.hpp"
 
+#include "utils/format.hpp"
+#include "utils/matchers.hpp"
+
 namespace atb {
 namespace {
 
@@ -37,13 +40,14 @@ TEST(AtbErrorTest, Set) {
 
 auto operator<<(std::ostream &os, const atb_Error &err) -> std::ostream & {
   os << "atb_Error"
-     << atb::MakeStringFromFmt(K_ATB_FMT_ERROR, ATB_FMT_VA_ARG_ERROR(err));
+     << utils::MakeStringFromFmt(K_ATB_FMT_ERROR,
+                                     ATB_FMT_VA_ARG_ERROR(err));
   return os;
 }
 
 auto operator<<(std::ostream &os,
                 const atb_Error *const err) -> std::ostream & {
-  return atb::StreamPtrTo(os, err);
+  return utils::StreamPtrTo(os, err);
 }
 
 auto operator==(atb_Error lhs, atb_Error rhs) -> bool {

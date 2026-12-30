@@ -2,6 +2,7 @@
 
 #include "atb/span/ints.h"
 #include "test_span.hpp"
+#include "utils/matchers.hpp"
 
 namespace atb {
 
