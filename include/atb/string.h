@@ -42,9 +42,9 @@ typedef enum {
  * - Any other ASCII digit (including standalone `"0"`): K_ATB_INT_DEC
  *   (consumes 0 chars)
  *
- * \note A leading `'+'` or `'-'` is validated (must be followed by a digit)
- *       and preserved at the front of \a remaining so subsequent signed
- *       parsing sees the sign.
+ * \note A leading `'+'` or `'-'` is validated (must be followed by a digit OR
+ *       the base prefix) and preserved at the front of \a remaining so
+ *       subsequent signed parsing sees the sign.
  *
  * \param[in] str Input string view to inspect.
  * \param[out] base Deduced integer base.
