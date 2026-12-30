@@ -1,5 +1,6 @@
 #include "test_error.hpp"
 
+#include "atb/error/errno.h"
 #include "atb/error/generic.h"
 #include "utils/format.hpp"
 #include "utils/matchers.hpp"
@@ -33,6 +34,17 @@ TEST(AtbErrorTest, Set) {
   atb_GenericError_Set(&err, K_ATB_ERROR_GENERIC_VALUE_TOO_LARGE);
   EXPECT_EQ(err.category, K_ATB_ERROR_GENERIC);
   EXPECT_EQ(err.code, K_ATB_ERROR_GENERIC_VALUE_TOO_LARGE);
+}
+
+TEST(AtbErrorTest, NativeCodes) {
+  atb_Error err{};
+  for (int code : {EDOM, 0, -42, 123456}) {
+    SCOPED_TRACE(code);
+    atb_Error_SetErrno(&err, code);
+    EXPECT_EQ(K_ATB_ERROR_ERRNO, err.category);
+    EXPECT_EQ(code, err.code);
+  }
+  atb_Error_SetErrno(K_ATB_ERROR_IGNORED, EDOM);
 }
 
 } // namespace
