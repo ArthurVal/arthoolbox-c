@@ -118,6 +118,14 @@ TEST(AtbErrorTest, InvalidBinaryBuffersLeaveOutputsUntouched) {
   EXPECT_EQ(err, result);
 }
 
+TEST(AtbErrorTest, FourCharacterCategory) {
+  constexpr auto curl = ATB_ERROR_CATEGORY('C', 'U', 'R', 'L');
+  static_assert(curl == UINT32_C(0x4355524C));
+  static_assert(ATB_ERROR_CATEGORY(0xFF, 0x80, 0, 1) == UINT32_C(0xFF800001));
+  EXPECT_EQ(UINT64_C(0x4355524C00000007),
+            atb_Error_ToU64(atb_Error_Make(curl, 7)));
+}
+
 } // namespace
 
 } // namespace atb
