@@ -16,6 +16,11 @@ auto operator<<(std::ostream &os, const atb_View_Copy_Opt_t &opt)
   return os;
 }
 
+// C++ cannot represent an invalid direction for this two-value enum.
+// Exercise the C API's invalid-direction assertions from C.
+extern "C" void TestSpanInvalidDirection(void);
+extern "C" void TestViewInvalidDirection(void);
+
 namespace atb {
 namespace {
 
@@ -190,10 +195,7 @@ TEST_F(AtbSpanDeathTest, Shrink) {
       Span_u32_Shrink(K_ATB_ANYSPAN_INVALID, 0, K_ATB_SPAN_SHRINK_FRONT),
       "IsValid");
 
-  Span_u32 valid_span = atb_AnySpan_From_Array(m_arr);
-  EXPECT_DEBUG_DEATH(
-      Span_u32_Shrink(valid_span, 0, static_cast<ATB_SPAN_SHRINK_DIR>(20)),
-      "IsValid");
+  EXPECT_DEBUG_DEATH(TestSpanInvalidDirection(), "SHRINK_DIR_IsValid");
 }
 
 TEST_F(AtbSpanTest, Shrink) {
@@ -536,10 +538,7 @@ TEST_F(AtbViewDeathTest, Shrink) {
       View_u32_Shrink(K_ATB_ANYSPAN_INVALID, 0, K_ATB_SPAN_SHRINK_FRONT),
       "IsValid");
 
-  View_u32 valid_view = atb_AnySpan_From_Array(m_arr);
-  EXPECT_DEBUG_DEATH(
-      View_u32_Shrink(valid_view, 0, static_cast<ATB_SPAN_SHRINK_DIR>(20)),
-      "IsValid");
+  EXPECT_DEBUG_DEATH(TestViewInvalidDirection(), "SHRINK_DIR_IsValid");
 }
 
 TEST_F(AtbViewTest, Shrink) {

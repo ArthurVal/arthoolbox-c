@@ -10,6 +10,7 @@ add_executable(${PROJECT_NAME}-test
   test_ratio.cpp
   test_time.cpp
   test_span.cpp
+  test_span_invalid.c
   test_span_ints.cpp
   test_span_string.cpp
   test_string.cpp
@@ -42,7 +43,7 @@ target_compile_options(${PROJECT_NAME}-test
       -Wall
       -Wextra
       -Wshadow
-      -Wnon-virtual-dtor
+      $<$<COMPILE_LANGUAGE:CXX>:-Wnon-virtual-dtor>
     >
     $<$<CXX_COMPILER_ID:MSVC>:/W4>
 )

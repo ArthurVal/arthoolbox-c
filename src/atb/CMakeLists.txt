@@ -42,6 +42,23 @@ target_compile_options(${PROJECT_NAME}
     $<$<C_COMPILER_ID:MSVC>:/W4>
 )
 
+if(${PROJECT_PREFIX}_ENABLE_SANITIZERS)
+  if(NOT CMAKE_C_COMPILER_ID MATCHES "^(GNU|Clang|AppleClang)$")
+    message(FATAL_ERROR "ATB sanitizers require GCC or Clang")
+  endif()
+
+  # Instrument inline functions in consumers too. The final executable must
+  # link the sanitizer runtimes even when atb itself is a static archive.
+  target_compile_options(${PROJECT_NAME} PUBLIC
+    $<BUILD_INTERFACE:-fsanitize=address,undefined>
+    $<BUILD_INTERFACE:-fno-omit-frame-pointer>
+    $<BUILD_INTERFACE:-fno-sanitize-recover=undefined>
+  )
+  target_link_options(${PROJECT_NAME} PUBLIC
+    $<BUILD_INTERFACE:-fsanitize=address,undefined>
+  )
+endif()
+
 target_compile_definitions(${PROJECT_NAME}
   PUBLIC
     $<$<STREQUAL:$<TARGET_PROPERTY:${PROJECT_NAME},TYPE>,SHARED_LIBRARY>:${PROJECT_PREFIX}_IS_SHARED>

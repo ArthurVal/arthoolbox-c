@@ -90,6 +90,11 @@ option(${PROJECT_PREFIX}_ENABLE_TESTING
 )
 cmake_print_variables(${PROJECT_PREFIX}_ENABLE_TESTING)
 
+option(${PROJECT_PREFIX}_ENABLE_SANITIZERS
+  "Enable AddressSanitizer and UndefinedBehaviorSanitizer for development"
+  OFF
+)
+
 # ENABLE_INSTALL ##############################################################
 option(${PROJECT_PREFIX}_ENABLE_INSTALL
   "Generate install target for \"${PROJECT_PREFIX}\""
