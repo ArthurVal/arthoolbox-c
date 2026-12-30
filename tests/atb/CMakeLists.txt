@@ -22,6 +22,7 @@ add_executable(${PROJECT_NAME}-test
   test_logging_record.cpp
   test_logging_sink.cpp
   test_logging_sink_file.cpp
+  test_logging_sink_null.cpp
 )
 
 target_include_directories(${PROJECT_NAME}-test
