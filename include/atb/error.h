@@ -4,6 +4,7 @@
 #pragma once
 
 #include <assert.h>
+#include <inttypes.h>
 #include <stdbool.h>
 #include <stddef.h> /* NULL */
 #include <stdint.h>
@@ -30,7 +31,8 @@ static_assert(offsetof(struct atb_Error, code) == 4, "Unexpected code offset");
 
 /* Format string helper ****************************************************/
 
-#define K_ATB_FMT_ERROR "{.category=%#.2X, .code=%i}"
+/// Diagnostic printf format. Pass a side-effect-free error expression.
+#define K_ATB_FMT_ERROR "{.category=0x%08" PRIX32 ", .code=%" PRId32 "}"
 #define ATB_FMT_VA_ARG_ERROR(err) (err).category, (err).code
 
 /* Constant ****************************************************************/

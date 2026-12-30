@@ -57,14 +57,19 @@ TEST(AtbErrorTest, ConstructionAndExactEquality) {
   EXPECT_FALSE(atb_Error_Is(err, UINT32_MAX, 0));
 }
 
+TEST(AtbErrorTest, DiagnosticFormat) {
+  const auto err = atb_Error_Make(0xABCD, INT32_MIN);
+  EXPECT_EQ("{.category=0x0000ABCD, .code=-2147483648}",
+            utils::MakeStringFromFmt(K_ATB_FMT_ERROR, ATB_FMT_VA_ARG_ERROR(err)));
+}
+
 } // namespace
 
 } // namespace atb
 
 auto operator<<(std::ostream &os, const atb_Error &err) -> std::ostream & {
   os << "atb_Error"
-     << utils::MakeStringFromFmt(K_ATB_FMT_ERROR,
-                                     ATB_FMT_VA_ARG_ERROR(err));
+     << utils::MakeStringFromFmt(K_ATB_FMT_ERROR, ATB_FMT_VA_ARG_ERROR(err));
   return os;
 }
 
