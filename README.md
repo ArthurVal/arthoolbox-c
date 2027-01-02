@@ -25,7 +25,7 @@ Runtime:
 
 Tests:
 - Valid C++ compiler (tested under GCC & clang)
-- [googleteste](https://github.com/google/googletest) (tested on version 1.17)
+- [googletest](https://github.com/google/googletest) (tested on version 1.17)
 
 #### Build
 
