@@ -12,9 +12,9 @@ mainly for fun.
 
 ### From Source
 
-This project use [CMake](https://cmake.org/cmake/help/latest/) as build system.
+<details>
 
-#### Dependencies
+<summary>**Dependencies**</summary>
 
 Build:
 - Valid C compiler (tested under GCC & clang)
@@ -27,14 +27,21 @@ Tests:
 - Valid C++ compiler (tested under GCC & clang)
 - [googletest](https://github.com/google/googletest) (tested on version 1.17)
 
-#### Build
+</details>
+
+<details>
+
+<summary>**Build**</summary>
+
+This project use [CMake](https://cmake.org/cmake/help/latest/) as build system.
 
 ```sh
 cmake -S . -B build -D CMAKE_BUILD_TYPE=Release
 cmake --build build -j
 ```
 
-Usefull compile config variable (can be update inside `<BUILD_DIR>/CMakeCache.txt`):
+Usefull configuation variables (can be update inside
+`<BUILD_DIR>/CMakeCache.txt`):
 
 | **NAME**                 | **DEFAULT**       | **DESCRIPTION**                                       |
 |--------------------------|-------------------|-------------------------------------------------------|
@@ -61,7 +68,11 @@ Usefull compile config variable (can be update inside `<BUILD_DIR>/CMakeCache.tx
 > cmake --workflow --preset production
 > ```
 
-#### Tests
+</details>
+
+<details>
+
+<summary>**Tests**</summary>
 
 > [!IMPORTANT]
 > Unittests **USE** GoogleTest/GoogleMock.
@@ -84,7 +95,11 @@ cmake --build build -j && \
 ctest --test-dir build --output-on-failure
 ```
 
-#### Install
+</details>
+
+<details>
+
+<summary>**Install**</summary>
 
 ```sh
 cmake --build build --target install -j
@@ -98,6 +113,10 @@ You can update those either by:
 - Specify `-DCMAKE_INSTALL_PREFIX=<PATH TO INSTALL DIR>` during the
   configuration phase (`cmake -B <BUILD_DIR> -S <SRC_DIR>
   -DCMAKE_INSTALL_PREFIX=<PATH TO INSTALL DIR> ...`);
+
+
+</details>
+
 
 ## 🚀 ATB modules
 
