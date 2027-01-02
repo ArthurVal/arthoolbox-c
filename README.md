@@ -1,9 +1,9 @@
-# arthoolbox-c
+# :toolbox: arthoolbox-c :toolbox:
 
 [![Linux CI](https://github.com/ArthurVal/arthoolbox-c/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/ArthurVal/arthoolbox-c/actions/workflows/ci.yml)
 
-Arth-oolbox is a generic C library containing random usefull modules made mainly
-for fun.
+`arthoolbox-c` is a generic C library containing random usefull modules made
+mainly for fun.
 
 > [!CAUTION]
 > This is currently a WORK IN PROGRESS
