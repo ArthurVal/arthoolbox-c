@@ -2,61 +2,107 @@
 
 [![Linux CI](https://github.com/ArthurVal/arthoolbox-c/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/ArthurVal/arthoolbox-c/actions/workflows/ci.yml)
 
-ATB is a C11 utility library for working with strings, spans, integers,
-time, memory allocation, and logging. 
+Arth-oolbox is a generic C library containing random usefull modules made mainly
+for fun.
 
 > [!CAUTION]
 > This is currently a WORK IN PROGRESS
 
-## Build
+## 📦 Installation
 
-With CMake 3.25+, Make, and a C11 compiler, build the optimized library
-without tests, GoogleTest, or sanitizers.
+### From Source
 
-```sh
-cmake --workflow --preset production
-```
+This project use [CMake](https://cmake.org/cmake/help/latest/) as build system.
 
-Optionally install the library, headers, and CMake package locally.
+#### Dependencies
 
-```sh
-cmake --install build/production --prefix "$PWD/build/install"
-```
+Build:
+- Valid C compiler (tested under GCC & clang)
+- [CMake](https://cmake.org/cmake/help/latest/) >= 3.15;
 
-For CMake 3.15–3.24, configure and build manually.
+Runtime:
+- Lib C
 
-```sh
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build
-```
+Tests:
+- Valid C++ compiler (tested under GCC & clang)
+- [googleteste](https://github.com/google/googletest) (tested on version 1.17)
 
-## Run the tests
-
-With CMake 3.25+, Make, and a C++17 compiler, configure, build, and run
-the tests in one command. The first run downloads GoogleTest 1.17.0.
+#### Build
 
 ```sh
-cmake --workflow --preset gcc-debug
+cmake -S . -B build -D CMAKE_BUILD_TYPE=Release
+cmake --build build -j
 ```
 
-[Presets](CMakePresets.json) use separate directories under `build/`.
+Usefull compile config variable (can be update inside `<BUILD_DIR>/CMakeCache.txt`):
 
-| Compiler | Debug | Release | ASan + UBSan |
-| --- | --- | --- | --- |
-| GCC | `gcc-debug` | `gcc-release` | `gcc-sanitize` |
-| Clang | `clang-debug` | `clang-release` | `clang-sanitize` |
+| **NAME**                 | **DEFAULT**       | **DESCRIPTION**                                       |
+|--------------------------|-------------------|-------------------------------------------------------|
+| [`CMAKE_BUILD_TYPE`]     | `RELEASE`         | Compilation optimization used                         |
+| [`CMAKE_INSTALL_PREFIX`] | `/usr/local`      | Install prefix location                               |
+| [`CMAKE_INSTALL_<dir>`]  | `bin`, `lib`, ... | Install directories suffix (using [GNUInstallDirs])   |
+| `ATB_ENABLE_INSTALL`     | `ON`              | Enable install                                        |
+| `ATB_ENABLE_TESTING`     | `OFF`             | Enable unittests (overwritten by BUILD_TESTING)       |
+| `ATB_ENABLE_SANITIZERS`  | `OFF`             | Enable Address/UB Sanitizers                          |
+| `ATB_TESTING_GTEST_URL`  | `""`              | GTest URL used to fetch it if not found on the system |
 
-Release skips death tests that require assertions. For incremental work,
-run individual steps with the same preset name.
+[`CMAKE_BUILD_TYPE`]: https://cmake.org/cmake/help/latest/variable/CMAKE_BUILD_TYPE.html
+[`CMAKE_INSTALL_PREFIX`]: https://cmake.org/cmake/help/latest/variable/CMAKE_INSTALL_PREFIX.html
+[`CMAKE_INSTALL_<dir>`]: https://cmake.org/cmake/help/latest/module/GNUInstallDirs.html#module:GNUInstallDirs
+[GNUInstallDirs]: https://cmake.org/cmake/help/latest/module/GNUInstallDirs.html#module:GNUInstallDirs
+
+> [!TIPS]
+> Some [CMake presets](./CMakePresets.json) are available in order to ease the
+> configuration of CMake options.
+>
+> Example using CMake 3.25+ with workflows:
+>
+> ```sh
+> cmake --workflow --preset production
+> ```
+
+#### Tests
+
+> [!IMPORTANTS]
+> Unittests **USE** GoogleTest/GoogleMock.
+>
+> By default, CMake will try to find GTest on your system
+> (i.e. `find_package(GTest REQUIRED)`).
+>
+> If you want to provide a custom GTest version, you can use the
+> `ATB_TESTING_GTEST_URL` configuration variable to pin-point to the exact GTest
+> URL you want to use. This URL will be fetched, compile and integrated to the
+> project using CMake' FetchContent.
 
 ```sh
-cmake --preset gcc-debug
-cmake --build --preset gcc-debug --parallel 4
-ctest --preset gcc-debug -R AtbLogging
+cmake -S . -B build \
+    -D CMAKE_BUILD_TYPE=DEBUG \
+    -D ATB_ENABLE_TESTING=ON \
+    -D ATB_ENABLE_SANITIZERS=ON \
+    -D ATB_TESTING_GTEST_URL="https://github.com/google/googletest/archive/v1.17.0.zip" && \
+cmake --build build -j && \
+ctest --test-dir build --output-on-failure
 ```
 
-## Documentation
+#### Install
 
-- [Running tests with sanitizers](docs/sanitizers.md)
+```sh
+cmake --build build --target install -j
+```
 
-[Apache License 2.0](LICENSE)
+Installation location is set by `CMAKE_INSTALL_PREFIX` (default to `/usr/local`)
+and `CMAKE_INSTALL_LIBDIR` (using [GNUInstallDirs]).
+
+You can update those either by:
+- (Recommanded) Updating the `CMakeCache.txt` file inside your build directory;
+- Specify `-DCMAKE_INSTALL_PREFIX=<PATH TO INSTALL DIR>` during the
+  configuration phase (`cmake -B <BUILD_DIR> -S <SRC_DIR>
+  -DCMAKE_INSTALL_PREFIX=<PATH TO INSTALL DIR> ...`);
+
+## 🚀 ATB modules
+
+TODO
+
+## 📝 License
+
+This project is licensed under the [Apache License 2.0](LICENSE) License.
