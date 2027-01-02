@@ -1,4 +1,4 @@
-# :toolbox: arthoolbox-c :toolbox:
+# 🧰 arthoolbox-c 🧰
 
 [![Linux CI](https://github.com/ArthurVal/arthoolbox-c/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/ArthurVal/arthoolbox-c/actions/workflows/ci.yml)
 
