@@ -51,7 +51,7 @@ Usefull compile config variable (can be update inside `<BUILD_DIR>/CMakeCache.tx
 [`CMAKE_INSTALL_<dir>`]: https://cmake.org/cmake/help/latest/module/GNUInstallDirs.html#module:GNUInstallDirs
 [GNUInstallDirs]: https://cmake.org/cmake/help/latest/module/GNUInstallDirs.html#module:GNUInstallDirs
 
-> [!TIPS]
+> [!TIP]
 > Some [CMake presets](./CMakePresets.json) are available in order to ease the
 > configuration of CMake options.
 >
@@ -63,7 +63,7 @@ Usefull compile config variable (can be update inside `<BUILD_DIR>/CMakeCache.tx
 
 #### Tests
 
-> [!IMPORTANTS]
+> [!IMPORTANT]
 > Unittests **USE** GoogleTest/GoogleMock.
 >
 > By default, CMake will try to find GTest on your system
