@@ -12,9 +12,32 @@ mainly for fun.
 
 ### From Source
 
+This project use [CMake](https://cmake.org/cmake/help/latest/) as build system.
+
+> [!TIP]
+> Some [CMake presets](./CMakePresets.json) are available in order to ease the
+> configuration of CMake options.
+>
+> Example using CMake 3.25+ with workflows:
+>
+> ```sh
+> cmake --workflow --preset production
+> ```
+
+> [!IMPORTANT]
+> Unittests **USE** GoogleTest/GoogleMock.
+>
+> By default, CMake will try to find GTest on your system
+> (i.e. `find_package(GTest REQUIRED)`).
+>
+> If you want to provide a custom GTest version, you can use the
+> `ATB_TESTING_GTEST_URL` configuration variable to pin-point to the exact GTest
+> URL you want to use. This URL will be fetched, compile and integrated to the
+> project using CMake' FetchContent.
+
 <details>
 
-<summary>**Dependencies**</summary>
+<summary>Dependencies</summary>
 
 Build:
 - Valid C compiler (tested under GCC & clang)
@@ -31,9 +54,7 @@ Tests:
 
 <details>
 
-<summary>**Build**</summary>
-
-This project use [CMake](https://cmake.org/cmake/help/latest/) as build system.
+<summary>Build</summary>
 
 ```sh
 cmake -S . -B build -D CMAKE_BUILD_TYPE=Release
@@ -58,32 +79,12 @@ Usefull configuation variables (can be update inside
 [`CMAKE_INSTALL_<dir>`]: https://cmake.org/cmake/help/latest/module/GNUInstallDirs.html#module:GNUInstallDirs
 [GNUInstallDirs]: https://cmake.org/cmake/help/latest/module/GNUInstallDirs.html#module:GNUInstallDirs
 
-> [!TIP]
-> Some [CMake presets](./CMakePresets.json) are available in order to ease the
-> configuration of CMake options.
->
-> Example using CMake 3.25+ with workflows:
->
-> ```sh
-> cmake --workflow --preset production
-> ```
 
 </details>
 
 <details>
 
-<summary>**Tests**</summary>
-
-> [!IMPORTANT]
-> Unittests **USE** GoogleTest/GoogleMock.
->
-> By default, CMake will try to find GTest on your system
-> (i.e. `find_package(GTest REQUIRED)`).
->
-> If you want to provide a custom GTest version, you can use the
-> `ATB_TESTING_GTEST_URL` configuration variable to pin-point to the exact GTest
-> URL you want to use. This URL will be fetched, compile and integrated to the
-> project using CMake' FetchContent.
+<summary>Tests</summary>
 
 ```sh
 cmake -S . -B build \
@@ -99,7 +100,7 @@ ctest --test-dir build --output-on-failure
 
 <details>
 
-<summary>**Install**</summary>
+<summary>Install</summary>
 
 ```sh
 cmake --build build --target install -j
@@ -114,9 +115,7 @@ You can update those either by:
   configuration phase (`cmake -B <BUILD_DIR> -S <SRC_DIR>
   -DCMAKE_INSTALL_PREFIX=<PATH TO INSTALL DIR> ...`);
 
-
 </details>
-
 
 ## 🚀 ATB modules
 
