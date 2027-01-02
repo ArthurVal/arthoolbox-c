@@ -8,7 +8,7 @@ mainly for fun.
 > [!CAUTION]
 > This is currently a WORK IN PROGRESS
 
-## 📦 Installation
+## 🔨 Installation
 
 ### From Source
 
@@ -117,7 +117,7 @@ You can update those either by:
 
 </details>
 
-## 🚀 ATB modules
+## 🔧 ATB modules
 
 TODO
 
